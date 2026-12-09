@@ -3,7 +3,7 @@
 // sans réseau. Quand le réseau est là, la version en ligne est rapatriée en
 // arrière-plan et sert à l'ouverture suivante.
 // Changer VERSION à chaque publication pour vider l'ancien cache.
-const VERSION = 'mb-2026-12-09-6';
+const VERSION = 'mb-2026-12-09-7';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 
