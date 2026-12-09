@@ -932,10 +932,13 @@ function draw(t) {
 }
 
 // ---------- Boucle ----------
-// Pas fixe de 180 pas par seconde : la bille va à la même vitesse sur un
-// écran à 60 Hz et sur un téléphone à 120 Hz.
+// Pas fixe de 155 pas par seconde : la bille va à la même vitesse sur un
+// écran à 60 Hz et sur un téléphone à 120 Hz. Ralentir le jeu, c'est baisser
+// ce nombre : la bille suit exactement les mêmes trajectoires, plus lentement,
+// et les simulations (outils/sim.js) restent valables.
+const STEPS_PER_SEC = 155;   // 180 jusqu'au 09/12/2026, un peu trop vif
+const STEP_MS = 1000 / STEPS_PER_SEC;
 let lastSnd = 0, lastT = 0, acc = 0;
-const STEP_MS = 1000 / 180;
 function loop(t) {
   acc = Math.min(acc + (lastT ? t - lastT : 0), STEP_MS * 12); lastT = t;
   if (!ball || ball.done) acc = 0;
