@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Miss Belgica : test du capteur</title>
+<style>
+/* Page de réglage : montre ce que le capteur de mouvement transmet au navigateur,
+   pour ajuster le seuil de « Secouer au geste » (14 m/s² dans le jeu). */
+:root{color-scheme:dark;--bg:#0f0b0a;--card:#16100f;--line:#3a2d2a;--ink:#f7eedd;--dim:#a8968c;--yellow:#f7c51e;--red:#d7262e;--green:#5fcf7a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,sans-serif;padding:16px;max-width:560px;margin-inline:auto}
+h1{font-size:22px;color:var(--yellow);margin:0 0 4px}
+p{margin:6px 0}
+.dim{color:var(--dim);font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:14px 0}
+button{font:600 18px system-ui,sans-serif;min-height:56px;width:100%;border:0;border-radius:14px;margin:6px 0;cursor:pointer;touch-action:manipulation}
+#go{background:var(--yellow);color:#16100f}
+.sec{background:#2a201e;color:var(--ink)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #2a201e}
+.row:last-child{border-bottom:0}
+.row b{font-variant-numeric:tabular-nums}
+.ok{color:var(--green)}.ko{color:#ff6b6b}
+.big{font:700 54px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:center;margin:8px 0}
+.gauge{position:relative;height:26px;background:#2a201e;border-radius:8px;overflow:hidden}
+.gauge i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--yellow)}
+.gauge i.over{background:var(--red)}
+.gauge s{position:absolute;top:-2px;bottom:-2px;width:3px;background:#fff}
+.flash{animation:fl .4s}
+@keyframes fl{from{background:var(--red)}}
+</style>
+</head>
+<body>
+<h1>Test du capteur de mouvement</h1>
+<p class="dim">Pour régler « Secouer au geste » de Miss Belgica. Touchez Démarrer, puis secouez le téléphone comme pour secouer la machine.</p>
+
+<button id="go">Démarrer</button>
+
+<div class="card">
+  <div class="row"><span>Le navigateur connaît les mouvements</span><b id="sup">…</b></div>
+  <div class="row"><span>Il demande une autorisation</span><b id="perm">…</b></div>
+  <div class="row"><span>Mouvements reçus</span><b id="cnt">0</b></div>
+  <div class="row"><span>Accélération sans la pesanteur</span><b id="lin">…</b></div>
+</div>
+
+<div class="card" id="live">
+  <p>Force du geste (m/s²)</p>
+  <div class="big" id="now">–</div>
+  <div class="gauge"><i id="bar"></i><s id="mark"></s></div>
+  <p class="dim">Le trait blanc est le seuil du jeu : <b id="thr">14</b> m/s². La barre passe au rouge au-dessus.</p>
+  <div class="row"><span>Plus fort geste</span><b id="max">–</b></div>
+  <div class="row"><span>Gestes au-dessus du seuil</span><b id="hits">0</b></div>
+</div>
+
+<button class="sec" id="reset">Remettre le plus fort geste à zéro</button>
+<button class="sec" id="vib">Tester la vibration</button>
+<p class="dim" id="ua"></p>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const SHAKE = 14, SHAKE_GAP = 600, SCALE = 40;   // même seuil et même délai que le jeu
+let count = 0, max = 0, hits = 0, lastHit = 0, grav = null, lin = null, now = 0;
+
+const sup = 'DeviceMotionEvent' in window;
+$('sup').textContent = sup ? 'oui' : 'non'; $('sup').className = sup ? 'ok' : 'ko';
+const asks = sup && typeof DeviceMotionEvent.requestPermission === 'function';
+$('perm').textContent = asks ? 'oui' : 'non';
+$('mark').style.left = (SHAKE / SCALE * 100) + '%';
+$('thr').textContent = SHAKE;
+$('ua').textContent = navigator.userAgent.replace(/^Mozilla\/5\.0 /, '');
+
+// La même mesure que le jeu : l'accélération sans la pesanteur si le téléphone
+// la donne, sinon la pesanteur est retirée par un filtre.
+function onMotion(e) {
+  let a = e.acceleration, m;
+  if (a && a.x != null) { m = Math.hypot(a.x, a.y, a.z); lin = true; }
+  else {
+    const g = e.accelerationIncludingGravity; if (!g || g.x == null) return;
+    if (!grav) grav = { x: g.x, y: g.y, z: g.z };
+    grav.x += (g.x - grav.x) * .2; grav.y += (g.y - grav.y) * .2; grav.z += (g.z - grav.z) * .2;
+    m = Math.hypot(g.x - grav.x, g.y - grav.y, g.z - grav.z); lin = false;
+  }
+  count++; now = Math.max(now, m);
+  if (m > max) max = m;
+  const t = performance.now();
+  if (m > SHAKE && t - lastHit > SHAKE_GAP) { lastHit = t; hits++; $('live').classList.remove('flash'); void $('live').offsetWidth; $('live').classList.add('flash'); try { navigator.vibrate && navigator.vibrate(40); } catch (_) {} }
+}
+// Affichage dix fois par seconde : la valeur la plus forte depuis la dernière fois
+setInterval(() => {
+  $('cnt').textContent = count; $('cnt').className = count ? 'ok' : '';
+  if (lin != null) $('lin').textContent = lin ? 'donnée par le téléphone' : 'calculée par la page';
+  if (!count) return;
+  $('now').textContent = now.toFixed(1);
+  $('bar').style.width = Math.min(100, now / SCALE * 100) + '%'; $('bar').className = now > SHAKE ? 'over' : '';
+  $('max').textContent = max.toFixed(1); $('hits').textContent = hits;
+  now = 0;
+}, 100);
+
+$('go').onclick = async () => {
+  if (!sup) { $('go').textContent = 'Ce navigateur ne connaît pas les mouvements'; return; }
+  if (asks) {
+    try { const r = await DeviceMotionEvent.requestPermission(); $('perm').textContent = 'oui, réponse : ' + r; $('perm').className = r === 'granted' ? 'ok' : 'ko'; }
+    catch (e) { $('perm').textContent = 'oui, erreur : ' + e.name; $('perm').className = 'ko'; }
+  }
+  window.addEventListener('devicemotion', onMotion);
+  $('go').textContent = 'Démarré : secouez le téléphone';
+  setTimeout(() => { if (!count) { $('cnt').textContent = '0 : rien n\'arrive'; $('cnt').className = 'ko'; } }, 2000);
+};
+$('reset').onclick = () => { max = 0; hits = 0; $('max').textContent = '–'; $('hits').textContent = '0'; };
+$('vib').onclick = () => { const ok = navigator.vibrate ? navigator.vibrate([60, 80, 60]) : false; $('vib').textContent = ok ? 'Vibration envoyée' : 'Vibration non disponible'; };
+}
+</script>
+</body>
+</html>
