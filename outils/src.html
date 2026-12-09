@@ -177,6 +177,9 @@ kbd{font:600 13px Oswald;background:var(--black2);border-radius:4px;padding:0 5p
 .jeu .msg{grid-area:msg;font-size:14px;line-height:1.25;min-height:0;padding:5px 9px;display:flex;align-items:center}
 }
 .foot .inst{display:block;margin:10px auto 0;min-height:48px;padding:8px 18px;border-radius:12px;background:var(--yellow);color:var(--black);font:700 16px Oswald;text-decoration:none;box-shadow:0 4px 0 var(--yellow2)}
+/* masqué tant que Chrome ne propose pas l'installation, et toujours dans le jeu installé */
+.foot .inst[hidden]{display:none}
+@media (display-mode: standalone){.foot .inst{display:none}}
 @media(pointer:coarse){.keys{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -289,7 +292,7 @@ kbd{font:600 13px Oswald;background:var(--black2);border-radius:4px;padding:0 5p
     <li><b>Retour.</b> Une bille qui tombe tout en bas sans entrer dans un trou revient au lanceur : elle ne compte pas. Si elle reste immobile, la machine la secoue d'elle-même.</li>
     <li><b>Lignes magiques.</b> Une ligne allumée (A à E) peut glisser d'une case à gauche ou à droite avec les flèches ; un numéro qui sort d'un côté revient de l'autre. C'est possible jusqu'avant la 4e bille, ou jusqu'avant la 5e avec le temps prolongé.</li>
     <li><b>Numéros à faire.</b> Un anneau entoure les numéros qui feraient gagner, sur les cartes et autour des trous du plateau. Sa couleur est celle de la bande de cotes qu'il rapporterait : ivoire pour 3 alignés, jaune pour 4, rouge pour 5. Plus le gain est gros, plus il clignote.</li>
-    <li><b>Les capsules.</b> Les trois lampes sous chaque capsule comptent les tours : un tour, c'est avoir touché les trois capsules. Au troisième tour, les cotes des deux cartes montent d'un cran.</li>
+    <li><b>Les capsules.</b> Les trois lampes sous chaque capsule comptent les tours : un tour, c'est avoir touché les trois capsules. Au troisième tour, les cotes des cartes allumées montent d'un cran ; si elles sont déjà au plus haut, le patron offre une bille.</li>
     <li><b>L'ardoise du patron.</b> Une bille qui retombe par la fente au milieu du bac fait un trait de craie. L'ardoise se garde d'une partie à l'autre : au troisième trait, le patron offre une bille.</li>
     <li><b>Le trou du patron.</b> À chaque partie, un trou porte une collerette dorée. Une bille dedans double le gain de la partie.</li>
     <li><b>Le tour du zinc.</b> Les quatre coins d'une carte allumés rapportent autant que 5 alignés, en plus de la meilleure ligne.</li>
@@ -621,16 +624,21 @@ function endGame() {
 // ---------- Capsules en trois tours ----------
 // Un tour = les trois capsules touchées au moins une fois ; les touches
 // suivantes ne comptent pour le tour d'après qu'une fois les trois touchées.
-// Au troisième tour, les cotes des deux cartes montent d'un cran.
+// Au troisième tour, les cotes des cartes allumées montent d'un cran ; si
+// aucune ne peut plus monter, le patron offre une bille.
 function capsule(i) {
   if (capRound >= 3 || state === 'idle') return;
   capSeen.add(i);
   if (capSeen.size < 3) return;
   capRound++; capSeen = new Set();
   if (capRound < 3) { say(`Tour de capsules ${capRound} sur 3 bouclé.`); return; }
-  const top = ODDS.length - 1, up = [0, 1].filter(ci => levels[ci] < top); up.forEach(ci => levels[ci]++);
+  // seules les cartes allumées montent ; si aucune ne peut, le patron offre une bille
+  const top = ODDS.length - 1, up = [0, 1].filter(ci => (ci === 0 || card2) && levels[ci] < top); up.forEach(ci => levels[ci]++);
   setTimeout(SFX.feature, 150);
-  say(up.length ? 'Trois tours de capsules : les cotes des deux cartes montent d\'un cran !' : 'Trois tours de capsules ! Les cotes sont déjà au plus haut.');
+  if (!up.length) gifts++;
+  say(up.length === 2 ? "Trois tours de capsules : les cotes des deux cartes montent d'un cran !"
+    : up.length ? `Trois tours de capsules : les cotes de la carte ${up[0] + 1} montent d'un cran !`
+    : 'Trois tours de capsules ! Les cotes sont au plus haut : le patron offre une bille.');
   render();
 }
 
