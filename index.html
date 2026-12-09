@@ -142,7 +142,7 @@ kbd{font:600 13px Oswald;background:var(--black2);border-radius:4px;padding:0 5p
    petites cartes, le plateau prend la largeur, les commandes passent dessous */
 .mini{display:none}
 @media(max-width:959px){
-.jeu .glass,.jeu details,.jeu .foot,.jeu #bCoin,.jeu #bSound,.jeu .keys{display:none}
+.jeu .glass,.jeu details,.jeu .foot,.jeu #bCoin,.jeu #bSound,.jeu #bMotion,.jeu .keys{display:none}
 .jeu .cab{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom));gap:8px}
 .jeu .deck{gap:8px}
 .jeu .mini{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 8px;border-radius:12px;background:var(--black);box-shadow:0 0 0 2px var(--yellow2),0 0 0 4px #050303;line-height:1.15}
@@ -272,6 +272,7 @@ kbd{font:600 13px Oswald;background:var(--black2);border-radius:4px;padding:0 5p
       <button class="btn extra" id="bExtra" hidden>Bille en plus</button>
       <button class="btn cash" id="bCash" hidden>Encaisser</button>
       <button class="btn small" id="bSound" aria-pressed="true">Son : oui</button>
+      <button class="btn small" id="bMotion" aria-pressed="false" hidden>Secouer au geste<small>non</small></button>
       <div class="keys">Clavier : <kbd>P</kbd> pièce, <kbd>Espace</kbd> tirer, <kbd>S</kbd> secouer</div>
     </div>
   </div>
@@ -289,7 +290,7 @@ kbd{font:600 13px Oswald;background:var(--black2);border-radius:4px;padding:0 5p
     <li><b>Gagner.</b> 3, 4 ou 5 numéros allumés sur une même ligne, colonne ou grande diagonale rapportent les crédits indiqués dans le tableau des cotes. Chaque carte paie sa meilleure ligne.</li>
     <li><b>Billes en plus.</b> Après la 5e bille, la machine propose jusqu'à 3 billes supplémentaires. Leur prix grimpe quand vous êtes près d'un gros gain, comme sur les vraies.</li>
     <li><b>Sur téléphone.</b> Dès la première bille, le plateau prend tout l'écran. Touchez une des petites cartes en haut pour revoir les cartes, les cotes et faire glisser les lignes magiques ; la bille suivante ramène le grand plateau. Secouer est alors entre les deux petites cartes.</li>
-    <li><b>Secouer.</b> Donne une petite poussée à la bille. Trop secouer déclenche le TILT et la partie est perdue.</li>
+    <li><b>Secouer.</b> Donne une petite poussée à la bille. Trop secouer déclenche le TILT et la partie est perdue. Sur téléphone, le bouton « Secouer au geste » permet aussi de secouer la machine d'un coup sec du téléphone, pendant que la bille roule.</li>
   </ul>
   <p>Les crédits sont fictifs : aucun argent réel n'est en jeu.</p>
 </details>
@@ -668,9 +669,9 @@ pfc.addEventListener('contextmenu', e => e.preventDefault());
 
 function nudge() {
   if (!ball || ball.done) return;
-  nudges++; ball.vx += (Math.random() - 0.5) * 2.4; ball.vy -= Math.random() * 1.2; noise(.1, .3, 120); shake(4);
+  nudges++; ball.vx += (Math.random() - 0.5) * 2.4; ball.vy -= Math.random() * 1.2; noise(.1, .3, 120); shake(4); buzz(40);
   if (nudges >= 4 || (nudges === 3 && Math.random() < 0.4)) {
-    tilted = true; ball = null; state = 'idle'; coins = 0; SFX.tilt(); setPlay(false); say('TILT… Laisse béton ! Vous avez trop secoué la machine : la partie est perdue.'); render();
+    tilted = true; ball = null; state = 'idle'; coins = 0; SFX.tilt(); buzz([90, 60, 250]); setPlay(false); say('TILT… Laisse béton ! Vous avez trop secoué la machine : la partie est perdue.'); render();
   } else if (nudges === 2) say('Attention, la machine n\'aime pas être secouée…');
 }
 $('bNudge').onclick = $('bNudge2').onclick = nudge;
@@ -719,6 +720,61 @@ function endGame() {
     let i = 0; const tick = () => { credits++; SFX.knock(0); render(); if (++i < pay) setTimeout(tick, pay > 60 ? 25 : 70); else saveCredits(); }; tick();
   } else { say('Marche à l\'ombre ! Pas de ligne gagnante cette fois. Insérez une pièce pour rejouer.'); saveCredits(); }
   render();
+}
+
+// ---------- Secouer en bougeant le téléphone ----------
+// Un coup sec (accélération au-delà de SHAKE m/s², gravité retirée) vaut un
+// appui sur Secouer, au plus une fois toutes les 0,6 s, et seulement pendant
+// que la bille roule. L'option est éteinte au départ et se retient d'une fois
+// à l'autre.
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+const SHAKE = 14, SHAKE_GAP = 600;
+let motionOn = false, lastShake = 0, grav = null;
+function onMotion(e) {
+  let a = e.acceleration, m;
+  if (a && a.x != null) m = Math.hypot(a.x, a.y, a.z);
+  else {
+    const g = e.accelerationIncludingGravity; if (!g || g.x == null) return;
+    if (!grav) grav = { x: g.x, y: g.y, z: g.z };
+    grav.x += (g.x - grav.x) * .2; grav.y += (g.y - grav.y) * .2; grav.z += (g.z - grav.z) * .2;
+    m = Math.hypot(g.x - grav.x, g.y - grav.y, g.z - grav.z);
+  }
+  const now = performance.now();
+  if (m > SHAKE && now - lastShake > SHAKE_GAP && ball && !ball.done) { lastShake = now; nudge(); }
+}
+function setMotion(on) {
+  motionOn = on; grav = null;
+  window[on ? 'addEventListener' : 'removeEventListener']('devicemotion', onMotion);
+  $('bMotion').innerHTML = 'Secouer au geste<small>' + (on ? 'oui' : 'non') + '</small>';
+  $('bMotion').setAttribute('aria-pressed', on);
+  try { localStorage.setItem('missbelgica.motion', on ? '1' : '0'); } catch (e) {}
+}
+// Selon le téléphone, l'accès aux mouvements est libre (Android) ou demandé
+// à la personne (iPhone, certains Chrome récents). Dans tous les cas, on
+// vérifie ensuite que des mouvements arrivent vraiment : sinon l'option se
+// rééteint et le bouton Secouer reste le seul moyen.
+let motionSeen = false;
+window.addEventListener('devicemotion', e => { const a = e.accelerationIncludingGravity || e.acceleration; if (a && a.x != null) motionSeen = true; });
+function probeMotion(fromClick) {
+  setMotion(true);
+  setTimeout(() => {
+    if (motionSeen || !motionOn) return;
+    motionOn = false; window.removeEventListener('devicemotion', onMotion);
+    $('bMotion').innerHTML = 'Secouer au geste<small>non</small>'; $('bMotion').setAttribute('aria-pressed', false);
+    if (fromClick) { try { localStorage.setItem('missbelgica.motion', '0'); } catch (e) {} say('Ce téléphone ne transmet pas ses mouvements au navigateur : secouez avec le bouton.'); }
+  }, 1500);
+}
+if ('DeviceMotionEvent' in window && matchMedia('(pointer:coarse)').matches) {
+  $('bMotion').hidden = false;
+  $('bMotion').onclick = async () => {
+    if (motionOn) { setMotion(false); return; }
+    if (typeof DeviceMotionEvent.requestPermission === 'function') {
+      try { await DeviceMotionEvent.requestPermission(); } catch (e) {}
+    }
+    probeMotion(true); buzz(40); say('Secouer au geste : un coup sec du téléphone secoue la machine. Attention au TILT !');
+  };
+  let saved = null; try { saved = localStorage.getItem('missbelgica.motion'); } catch (e) {}
+  if (saved === '1') probeMotion(false);
 }
 
 $('bSound').onclick = () => { sound = !sound; au(); $('bSound').textContent = 'Son : ' + (sound ? 'oui' : 'non'); $('bSound').setAttribute('aria-pressed', sound); };
