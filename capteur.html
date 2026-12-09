@@ -7,7 +7,7 @@
 <title>Miss Belgica : test du capteur</title>
 <style>
 /* Page de réglage : montre ce que le capteur de mouvement transmet au navigateur,
-   pour ajuster le seuil de « Secouer au geste » (14 m/s² dans le jeu). */
+   pour ajuster le seuil de « Secouer au geste » (9 m/s² dans le jeu). */
 :root{color-scheme:dark;--bg:#0f0b0a;--card:#16100f;--line:#3a2d2a;--ink:#f7eedd;--dim:#a8968c;--yellow:#f7c51e;--red:#d7262e;--green:#5fcf7a}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,sans-serif;padding:16px;max-width:560px;margin-inline:auto}
@@ -48,7 +48,7 @@ button{font:600 18px system-ui,sans-serif;min-height:56px;width:100%;border:0;bo
   <p>Force du geste (m/s²)</p>
   <div class="big" id="now">–</div>
   <div class="gauge"><i id="bar"></i><s id="mark"></s></div>
-  <p class="dim">Le trait blanc est le seuil du jeu : <b id="thr">14</b> m/s². La barre passe au rouge au-dessus.</p>
+  <p class="dim">Le trait blanc est le seuil du jeu : <b id="thr">9</b> m/s². La barre passe au rouge au-dessus.</p>
   <div class="row"><span>Plus fort geste</span><b id="max">–</b></div>
   <div class="row"><span>Gestes au-dessus du seuil</span><b id="hits">0</b></div>
 </div>
@@ -60,7 +60,7 @@ button{font:600 18px system-ui,sans-serif;min-height:56px;width:100%;border:0;bo
 <script>
 {
 const $ = id => document.getElementById(id);
-const SHAKE = 14, SHAKE_GAP = 600, SCALE = 40;   // même seuil et même délai que le jeu
+const SHAKE = 9, SHAKE_GAP = 600, SCALE = 40;   // même seuil et même délai que le jeu
 let count = 0, max = 0, hits = 0, lastHit = 0, grav = null, lin = null, now = 0;
 
 const sup = 'DeviceMotionEvent' in window;

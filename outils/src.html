@@ -596,7 +596,7 @@ function endGame() {
 // que la bille roule. L'option est éteinte au départ et se retient d'une fois
 // à l'autre.
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
-const SHAKE = 14, SHAKE_GAP = 600;
+const SHAKE = 9, SHAKE_GAP = 600;
 let motionOn = false, lastShake = 0, grav = null;
 function onMotion(e) {
   let a = e.acceleration, m;
