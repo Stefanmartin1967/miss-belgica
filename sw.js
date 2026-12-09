@@ -3,7 +3,7 @@
 // sans réseau. Quand le réseau est là, la version en ligne est rapatriée en
 // arrière-plan et sert à l'ouverture suivante.
 // Changer VERSION à chaque publication pour vider l'ancien cache.
-const VERSION = 'mb-2026-12-09-1';
+const VERSION = 'mb-2026-12-09-2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 
@@ -26,7 +26,7 @@ self.addEventListener('fetch', e => {
   }
   if (url.origin !== location.origin) return;
   // fichiers du jeu : la copie gardée d'abord, la mise à jour en arrière-plan
-  const key = req.mode === 'navigate' ? './index.html' : req;
+  const key = req.mode === 'navigate' && url.pathname.endsWith('/') ? './index.html' : req;
   e.respondWith(caches.open(VERSION).then(c => c.match(key).then(hit => {
     const net = fetch(req).then(res => { if (res.ok) c.put(key, res.clone()); return res; });
     if (hit) { e.waitUntil(net.catch(() => {})); return hit; }

@@ -56,9 +56,11 @@ h1{font:400 clamp(32px,7vw,48px)/1.05 Limelight,serif;margin:0;color:var(--yello
 .odds .b3 td{background:var(--ivory);color:#2a1a10}
 .odds td.off{opacity:.35}
 .odds td.pay{background:#16100f;color:var(--lamp);box-shadow:inset 0 0 0 2px var(--lamp),0 0 12px var(--lamp)}
-.lvl{display:flex;gap:4px;justify-content:center;align-items:center;margin-top:2px;font-size:13px;color:var(--ivory)}
-.lvl i{width:11px;height:11px;border-radius:50%;background:var(--black2);box-shadow:inset 0 1px 2px #000}
-.lvl i.on{background:radial-gradient(circle at 40% 35%,#fff,var(--yellow) 55%,var(--yellow2));box-shadow:0 0 7px var(--yellow)}
+.odds .lv td{background:none;color:var(--ivory);padding:1px 0 0;font-size:12px;font-weight:400}
+.lb{display:inline-flex;gap:2px;vertical-align:middle}
+.lb i{width:8px;height:8px;border-radius:50%;background:var(--black2);box-shadow:inset 0 1px 2px #000}
+.lb i.on{background:radial-gradient(circle at 40% 35%,#fff,var(--yellow) 55%,var(--yellow2));box-shadow:0 0 5px var(--yellow)}
+.lb.off i.on{opacity:.4}
 .lamps{display:grid;grid-template-columns:1fr 1fr;gap:5px;align-content:start}
 .lamp{font-size:13px;text-align:center;border-radius:7px;padding:4px 2px;background:var(--black2);color:var(--dim);border:1px solid #3a2d2a;line-height:1.2}
 .lamp.on{background:radial-gradient(ellipse at 50% 30%,#fffbe0,var(--yellow) 75%);color:#3a2800;border-color:var(--yellow);box-shadow:0 0 10px #f7c51e88}
@@ -82,6 +84,12 @@ h1{font:400 clamp(32px,7vw,48px)/1.05 Limelight,serif;margin:0;color:var(--yello
 .cell.on{background:radial-gradient(circle at 45% 35%,#fff,var(--lamp) 70%);box-shadow:0 0 0 3px var(--red),0 0 12px #fff3a6}
 .c2 .cell.on{box-shadow:0 0 0 3px var(--black),0 0 12px #fff3a6}
 .cell.win{background:var(--black);color:var(--lamp);box-shadow:0 0 0 3px #fff,0 0 16px #fff}
+/* Numéros à faire : un anneau à la couleur de la bande de cotes qu'ils rapporteraient,
+   cerclé de noir pour se voir sur les deux cartes ; plus le gain est gros, plus il clignote */
+.cell.h3{box-shadow:0 0 0 1.5px var(--black),0 0 0 4px var(--ivory),0 0 0 5.5px var(--black)}
+.cell.h4{box-shadow:0 0 0 1.5px var(--black),0 0 0 4px var(--yellow),0 0 0 5.5px var(--black);animation:hint 1.2s ease-in-out infinite alternate}
+.cell.h5{box-shadow:0 0 0 1.5px var(--black),0 0 0 4px #ff3b3b,0 0 0 5.5px var(--black),0 0 12px #ff3b3b;animation:hint .6s ease-in-out infinite alternate}
+@keyframes hint{to{transform:scale(1.1)}}
 .cell.just{animation:land .9s ease-out}
 @keyframes land{0%{box-shadow:0 0 0 0 #fff,0 0 30px 10px #fff}}
 .arrows{display:grid;grid-template-rows:auto repeat(5,minmax(0,1fr));gap:3px}
@@ -139,6 +147,9 @@ kbd{font:600 13px Oswald;background:var(--black2);border-radius:4px;padding:0 5p
 .mg i.on{background:var(--lamp);box-shadow:0 0 0 1.5px var(--red)}
 .mg.c2 i.on{box-shadow:0 0 0 1.5px var(--black)}
 .mg i.win{background:var(--black);color:var(--lamp);box-shadow:0 0 0 1.5px #fff}
+.mg i.h3{box-shadow:inset 0 0 0 2px var(--black)}
+.mg i.h4{background:var(--yellow);box-shadow:inset 0 0 0 1.5px var(--black)}
+.mg i.h5{background:#ff3b3b;color:#fff;box-shadow:inset 0 0 0 1.5px var(--black)}
 .mid{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;color:var(--ivory);text-align:center}
 .mid b{font:700 22px/1 Oswald;color:#ff4a3c;text-shadow:0 0 8px #ff4a3c;font-variant-numeric:tabular-nums}
 .mid .mb{display:flex;gap:3px}
@@ -176,8 +187,7 @@ kbd{font:600 13px Oswald;background:var(--black2);border-radius:4px;padding:0 5p
   <div class="panel">
     <div>
       <table class="odds"><thead><tr><th></th><th>Carte 1</th><th>Carte 2</th></tr></thead>
-      <tbody><tr class="b5" id="k5"><td>5 alignés</td><td></td><td></td></tr><tr class="b4" id="k4"><td>4 alignés</td><td></td><td></td></tr><tr class="b3" id="k3"><td>3 alignés</td><td></td><td></td></tr></tbody></table>
-      <div class="lvl" id="lvl" title="Niveau des cotes"></div>
+      <tbody><tr class="b5" id="k5"><td>5 alignés</td><td></td><td></td></tr><tr class="b4" id="k4"><td>4 alignés</td><td></td><td></td></tr><tr class="b3" id="k3"><td>3 alignés</td><td></td><td></td></tr><tr class="lv"><td>Niveau</td><td><span class="lb" id="lv0"></span></td><td><span class="lb" id="lv1"></span></td></tr></tbody></table>
     </div>
     <div class="lamps">
       <div class="lamp" id="lCoins">Pièces : 0</div>
@@ -218,10 +228,11 @@ kbd{font:600 13px Oswald;background:var(--black2);border-radius:4px;padding:0 5p
 <details open>
   <summary>Comment jouer ?</summary>
   <ul>
-    <li><b>Pièces.</b> Une pièce lance la partie. Chaque pièce en plus (jusqu'à 20) peut, au hasard, faire monter les cotes, allumer une ligne magique, la carte 2 ou le temps prolongé. C'est le grand suspense de ces machines.</li>
+    <li><b>Pièces.</b> Une pièce lance la partie. Chaque pièce en plus (jusqu'à 20) peut, au hasard, faire monter les cotes de la carte 1, de la carte 2 ou des deux, allumer une ligne magique, la carte 2 ou le temps prolongé. C'est le grand suspense de ces machines.</li>
     <li><b>Tirer.</b> Maintenez le bouton Tirer, ou le doigt sur le plateau (ou la barre d'espace), pour tendre le ressort, lâchez pour lancer la bille. Elle finit dans un trou numéroté, et le numéro s'allume sur les cartes.</li>
     <li><b>Retour.</b> Une bille qui tombe tout en bas sans entrer dans un trou revient au lanceur : elle ne compte pas. Si elle reste immobile, la machine la secoue d'elle-même.</li>
     <li><b>Lignes magiques.</b> Une ligne allumée (A à E) peut glisser d'une case à gauche ou à droite avec les flèches ; un numéro qui sort d'un côté revient de l'autre. C'est possible jusqu'avant la 4e bille, ou jusqu'avant la 5e avec le temps prolongé.</li>
+    <li><b>Numéros à faire.</b> Un anneau entoure les numéros qui feraient gagner, sur les cartes et autour des trous du plateau. Sa couleur est celle de la bande de cotes qu'il rapporterait : ivoire pour 3 alignés, jaune pour 4, rouge pour 5. Plus le gain est gros, plus il clignote.</li>
     <li><b>Gagner.</b> 3, 4 ou 5 numéros allumés sur une même ligne, colonne ou grande diagonale rapportent les crédits indiqués dans le tableau des cotes. Chaque carte paie sa meilleure ligne.</li>
     <li><b>Billes en plus.</b> Après la 5e bille, la machine propose jusqu'à 3 billes supplémentaires. Leur prix grimpe quand vous êtes près d'un gros gain, comme sur les vraies.</li>
     <li><b>Sur téléphone.</b> Dès la première bille, le plateau prend tout l'écran. Touchez une des petites cartes en haut pour revoir les cartes, les cotes et faire glisser les lignes magiques ; la bille suivante ramène le grand plateau. Secouer est alors entre les deux petites cartes.</li>
@@ -246,14 +257,14 @@ const CARDS0 = [
 const ODDS = [[2,8,48],[3,12,72],[4,16,96],[6,24,150],[8,32,200],[12,48,300]];
 const ROWS = 'ABCDE';
 const MAXCOINS = 20, MAXEXTRA = 3;
-let cards, filled, coins, level, lines, ext, card2, ballsIn, extras, state, ball, nudges, tilted, power = 0, charging = false;
+let cards, filled, coins, levels, lines, ext, card2, ballsIn, extras, state, ball, nudges, tilted, power = 0, charging = false;
 let credits = 25, justN = 0, justT = 0;
 try { const v = parseInt(localStorage.getItem('missbelgica.credits')); if (v >= 0) credits = v; } catch (e) {}
 const saveCredits = () => { try { localStorage.setItem('missbelgica.credits', credits); } catch (e) {} };
 
 function resetGame() {
   cards = CARDS0.map(c => c.map(r => r.slice()));
-  filled = new Set(); coins = 0; level = 0; lines = [false,false,false,false,false];
+  filled = new Set(); coins = 0; levels = [0, 0]; lines = [false,false,false,false,false];
   ext = false; card2 = false; ballsIn = 0; extras = 0; ball = null; nudges = 0; tilted = false;
 }
 resetGame(); state = 'idle';
@@ -304,7 +315,7 @@ function cardResult(ci, set) {
     const k = l.filter(n => set.has(n)).length;
     if (k > best) { best = k; cells = l.filter(n => set.has(n)); }
   }
-  return { k: best, pay: best >= 3 ? ODDS[level][best - 3] : 0, cells: best >= 3 ? cells : [] };
+  return { k: best, pay: best >= 3 ? ODDS[levels[ci]][best - 3] : 0, cells: best >= 3 ? cells : [] };
 }
 const totalPay = set => cardResult(0, set).pay + cardResult(1, set).pay;
 function extraCost() {
@@ -320,25 +331,44 @@ ROWS.split('').forEach((r, i) => {
   d.innerHTML = `<button aria-label="Ligne ${r} vers la gauche" data-r="${i}" data-d="-1">◀</button><span>${r}</span><button aria-label="Ligne ${r} vers la droite" data-r="${i}" data-d="1">▶</button>`;
   arrowsEl.appendChild(d);
 });
-$('lvl').innerHTML = 'Cotes ' + ODDS.map(() => '<i></i>').join('');
+['lv0', 'lv1'].forEach(id => { $(id).innerHTML = ODDS.map(() => '<i></i>').join(''); });
 // Lignes qui relient les pastilles : rangées, colonnes et grandes diagonales
 const LINES = [0, 1, 2, 3, 4].map(i => `M.5 ${i + .5}H4.5M${i + .5} .5V4.5`).join('') + 'M.5 .5L4.5 4.5M4.5 .5L.5 4.5';
 document.querySelectorAll('.gw svg').forEach(sv => { sv.innerHTML = `<path d="${LINES}" fill="none" stroke="#16100f" stroke-opacity=".55" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`; });
 const canShift = () => !tilted && (state === 'ready' || state === 'idle' && coins > 0) && ballsIn < (ext ? 4 : 3);
 
+// Numéros à faire : pour chaque numéro pas encore sorti, la plus longue ligne
+// qu'il ferait payer sur la carte (3, 4 ou 5), ou 0 s'il ne rapporterait rien.
+// hint[n] garde le meilleur des deux cartes, pour le halo du trou sur le plateau.
+let hint = {};
+function hints(res) {
+  const h = [{}, {}]; hint = {};
+  if (state === 'idle' || tilted) return h;
+  for (let n = 1; n <= 25; n++) {
+    if (filled.has(n)) continue;
+    const s = new Set(filled); s.add(n);
+    [0, 1].forEach(ci => {
+      const r = cardResult(ci, s);
+      if (r.pay > res[ci].pay) { h[ci][n] = r.k; hint[n] = Math.max(hint[n] || 0, r.k); }
+    });
+  }
+  return h;
+}
+
 function render() {
-  const res = [cardResult(0, filled), cardResult(1, filled)], fresh = performance.now() - justT < 900;
+  const res = [cardResult(0, filled), cardResult(1, filled)], fresh = performance.now() - justT < 900, hs = hints(res);
   [0, 1].forEach(ci => {
     $('g' + ci).innerHTML = cards[ci].flat().map(n =>
-      `<div class="cell${filled.has(n) ? ' on' : ''}${res[ci].cells.includes(n) ? ' win' : ''}${fresh && n === justN ? ' just' : ''}">${n}</div>`).join('');
-    ODDS[level].forEach((v, k) => {
+      `<div class="cell${filled.has(n) ? ' on' : ''}${res[ci].cells.includes(n) ? ' win' : ''}${hs[ci][n] ? ' h' + hs[ci][n] : ''}${fresh && n === justN ? ' just' : ''}">${n}</div>`).join('');
+    ODDS[levels[ci]].forEach((v, k) => {
       const td = $('k' + (k + 3)).children[ci + 1], off = ci === 1 && !card2;
       td.textContent = off ? '–' : v;
       td.className = res[ci].k === k + 3 ? 'pay' : off ? 'off' : '';
     });
   });
   $('card1').classList.toggle('off', !card2);
-  [...$('lvl').children].forEach((el, i) => el.classList.toggle('on', i <= level));
+  [0, 1].forEach(ci => { [...$('lv' + ci).children].forEach((el, i) => el.classList.toggle('on', i <= levels[ci])); });
+  $('lv1').classList.toggle('off', !card2);
   const sh = canShift();
   lines.forEach((on, i) => {
     const r = $('ar' + i); r.classList.toggle('lit', on);
@@ -351,7 +381,7 @@ function render() {
   $('balls').innerHTML = bh;
   $('credits').textContent = credits;
   [0, 1].forEach(ci => { $('m' + ci).innerHTML = cards[ci].flat().map(n =>
-    `<i class="${filled.has(n) ? 'on' : ''}${res[ci].cells.includes(n) ? ' win' : ''}">${n}</i>`).join(''); });
+    `<i class="${filled.has(n) ? 'on' : ''}${res[ci].cells.includes(n) ? ' win' : ''}${hs[ci][n] ? ' h' + hs[ci][n] : ''}">${n}</i>`).join(''); });
   $('m1').classList.toggle('off', !card2);
   $('mCred').textContent = credits;
   $('mBalls').innerHTML = Array.from({ length: 5 + extras }, (_, i) => `<i class="${i < ballsIn ? 'used' : ''}"></i>`).join('');
@@ -405,7 +435,12 @@ function insertCoin() {
   if (state === 'idle' && coins === 0) { resetGame(); }
   credits--; coins++; saveCredits(); state = 'ready'; SFX.coin();
   const got = [];
-  if (level < ODDS.length - 1 && Math.random() < 0.22) { level++; got.push('les cotes montent'); }
+  if (Math.random() < 0.33) {
+    const r = Math.random(), up = r < 1 / 3 ? [0] : r < 2 / 3 ? [1] : [0, 1], top = ODDS.length - 1;
+    const did = up.filter(ci => levels[ci] < top); did.forEach(ci => levels[ci]++);
+    if (did.length === 2) got.push('les cotes des deux cartes montent');
+    else if (did.length) got.push('les cotes de la carte ' + (did[0] + 1) + ' montent');
+  }
   if (Math.random() < 0.2) { const off = lines.map((v, i) => v ? -1 : i).filter(i => i >= 0); if (off.length) { const i = off[Math.random() * off.length | 0]; lines[i] = true; got.push('ligne magique ' + ROWS[i]); } }
   if (!card2 && Math.random() < 0.12) { card2 = true; got.push('carte 2 allumée'); }
   if (!ext && Math.random() < 0.1) { ext = true; got.push('temps prolongé'); }
@@ -450,7 +485,7 @@ function nudge() {
   if (!ball || ball.done) return;
   nudges++; ball.vx += (Math.random() - 0.5) * 2.4; ball.vy -= Math.random() * 1.2; noise(.1, .3, 120); shake(4);
   if (nudges >= 4 || (nudges === 3 && Math.random() < 0.4)) {
-    tilted = true; ball = null; state = 'idle'; coins = 0; SFX.tilt(); setPlay(false); say('TILT ! Vous avez trop secoué la machine : la partie est perdue.'); render();
+    tilted = true; ball = null; state = 'idle'; coins = 0; SFX.tilt(); setPlay(false); say('TILT… Laisse béton ! Vous avez trop secoué la machine : la partie est perdue.'); render();
   } else if (nudges === 2) say('Attention, la machine n\'aime pas être secouée…');
 }
 $('bNudge').onclick = $('bNudge2').onclick = nudge;
@@ -492,9 +527,11 @@ $('bCash').onclick = () => endGame();
 function endGame() {
   const pay = totalPay(filled); state = 'idle'; coins = 0; setPlay(false);
   if (pay > 0) {
-    say(`Gagné ! ${pay} crédits. Insérez une pièce pour rejouer.`);
+    // le gros lot : 5 alignés sur une carte dont les cotes sont au plus haut
+    const top = [0, 1].some(ci => cardResult(ci, filled).k === 5 && levels[ci] === ODDS.length - 1);
+    say(`${top ? 'Tournée générale ! ' : 'Gagné ! '}${pay} crédits. Insérez une pièce pour rejouer.`);
     let i = 0; const tick = () => { credits++; SFX.knock(0); render(); if (++i < pay) setTimeout(tick, pay > 60 ? 25 : 70); else saveCredits(); }; tick();
-  } else { say('Pas de ligne gagnante cette fois. Insérez une pièce pour rejouer.'); saveCredits(); }
+  } else { say('Marche à l\'ombre ! Pas de ligne gagnante cette fois. Insérez une pièce pour rejouer.'); saveCredits(); }
   render();
 }
 
@@ -589,6 +626,20 @@ function draw(t) {
     cx.strokeStyle = 'rgba(255,243,166,.95)'; cx.lineWidth = 2.5; cx.beginPath(); cx.arc(h.x, h.y, 18.5, 0, 7); cx.stroke();
     drawBall(h.x, h.y, R + .5, false);
   }
+  // halo des trous à faire, à la couleur de la bande de cotes, qui respire
+  const HC = { 3: '#f6eedc', 4: '#f7c51e', 5: '#ff3b3b' };
+  for (const h of PF.holes) {
+    const k = hint[h.n]; if (!k || filled.has(h.n)) continue;
+    const p = k === 3 ? 0 : .5 + .5 * Math.sin(t / (k === 5 ? 95 : 190)), r = 20 + p * 1.5;
+    cx.strokeStyle = '#16100f'; cx.lineWidth = 6.5; cx.beginPath(); cx.arc(h.x, h.y, r, 0, 7); cx.stroke();
+    if (k > 3) { cx.shadowColor = HC[k]; cx.shadowBlur = (4 + p * 8) * S; }
+    cx.strokeStyle = HC[k]; cx.lineWidth = 4; cx.beginPath(); cx.arc(h.x, h.y, r, 0, 7); cx.stroke();
+    cx.shadowBlur = 0;
+    // le numéro du trou repasse par-dessus l'anneau
+    cx.font = '700 14px Oswald, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round';
+    cx.lineWidth = 3.5; cx.strokeStyle = '#fdf6e4'; cx.strokeText(h.n, h.x, h.y + 26);
+    cx.fillStyle = '#16100f'; cx.fillText(h.n, h.x, h.y + 26);
+  }
   if (justN && t - justT < 700) {
     const h = PF.holes.find(o => o.n === justN), k = (t - justT) / 700;
     cx.strokeStyle = `rgba(247,197,30,${1 - k})`; cx.lineWidth = 3; cx.beginPath(); cx.arc(h.x, h.y, 18 + k * 22, 0, 7); cx.stroke();
@@ -649,12 +700,12 @@ function loop(t) {
 // ---------- Reprise après une mise à jour de la page ----------
 function start(d) {
   if (d && d.cards) {
-    cards = d.cards; filled = new Set(d.filled); coins = d.coins; level = d.level; lines = d.lines; ext = d.ext; card2 = d.card2;
+    cards = d.cards; filled = new Set(d.filled); coins = d.coins; levels = d.levels || [d.level || 0, d.level || 0]; lines = d.lines; ext = d.ext; card2 = d.card2;
     ballsIn = d.ballsIn; extras = d.extras; nudges = 0; tilted = d.tilted; state = d.state === 'offer' ? 'offer' : d.state === 'ready' ? 'ready' : 'idle';
   }
   render(); requestAnimationFrame(loop);
 }
-window.claude?.hot?.snapshot?.(() => ({ cards, filled: [...filled], coins, level, lines, ext, card2, ballsIn, extras, tilted, state }));
+window.claude?.hot?.snapshot?.(() => ({ cards, filled: [...filled], coins, levels, lines, ext, card2, ballsIn, extras, tilted, state }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>
