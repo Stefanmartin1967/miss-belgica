@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Miss Belgica</title>
+<meta name="description" content="Bingo de café à l'ancienne : cinq billes, vingt-cinq trous et deux cartes.">
+<meta name="theme-color" content="#16100f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Miss Belgica">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="claude:search" content="Un bingo de café à l'ancienne, jouable dans le navigateur, dans l'esprit des machines bingo électromécaniques des années 50 à 70. On insère des pièces fictives pour débloquer des options, on lance cinq billes dans un plateau à 25 trous et on fait glisser les rangées des cartes avec les lignes magiques pour aligner des numéros. Fronton noir, jaune et rouge à guirlande de lampes, cotes en bandes de couleur, plateau ivoire sous verre aux trous en entonnoir, sons de cloches et de compteur.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Limelight&family=Oswald:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE enjoué, rétro, l'ambiance d'un café belge des années 60
+   IDEA une machine bingo électromécanique : fronton peint et illuminé au-dessus d'un plateau sous verre
+   PICTURE le fronton noir à guirlande de lampes (cotes en bandes de couleur, cartes jaune et rouge) et le plateau ivoire à trous en entonnoir
+   COLOUR les trois couleurs belges en aplats : noir laqué, jaune, rouge ; ivoire en appui, lampes jaune pâle
+   TYPE Limelight pour le nom de la machine, Oswald pour les chiffres et les commandes
+   LAYOUT ordinateur : fronton à gauche, plateau et commandes à droite, tout dans un écran ; téléphone : fronton, puis plateau et commandes côte à côte */
+:root{color-scheme:dark;--bg:#0f0b0a;--black:#16100f;--black2:#241a18;--yellow:#f7c51e;--yellow2:#c2930c;--red:#d7262e;--red2:#8a1118;--ivory:#f6eedc;--ink:#f7eedd;--dim:#7d6d64;--lamp:#fff3a6;--blue:#3fb6ff}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;background:radial-gradient(ellipse 80% 55% at 50% 0,#3a1513,var(--bg) 75%) no-repeat,var(--bg);color:var(--ink);font:16px/1.5 Oswald,"Arial Narrow",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;min-height:100svh}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-touch-callout:none}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.cab{max-width:560px;margin:0 auto;padding:12px 16px 28px;display:grid;gap:14px}
+@media(min-width:960px){.cab{max-width:1120px;grid-template-columns:minmax(0,1fr) auto;align-items:start;padding-top:20px}.deck{grid-row:1/span 2;grid-column:2;position:sticky;top:12px}}
+/* Fronton */
+.glass{position:relative;background:var(--black);border-radius:16px;padding:26px 18px 16px;box-shadow:0 0 0 3px var(--yellow2),0 0 0 7px #050303,0 18px 50px #000c;overflow:hidden;isolation:isolate}
+.glass::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-conic-gradient(from -90deg at 50% 125%,#f7c51e14 0 3deg,transparent 3deg 9deg)}
+.flag{position:absolute;left:18px;right:18px;top:0;height:9px;border-radius:0 0 5px 5px;background:linear-gradient(90deg,#000 0 33.3%,var(--yellow) 0 66.6%,var(--red) 0);box-shadow:0 0 0 1.5px var(--yellow2)}
+.bulbs,.bulbs::after{position:absolute;inset:14px 6px 6px;border-radius:11px;padding:5px;pointer-events:none;background:radial-gradient(circle,var(--lamp) 0 2px,#fff3a655 2.6px,transparent 3.6px) 0 0/14px 14px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:chase 1.1s steps(1) infinite}
+.bulbs::after{content:"";inset:0;background-position:7px 7px;animation-delay:-.55s}
+@keyframes chase{50%{opacity:.25}}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:400 clamp(32px,7vw,48px)/1.05 Limelight,serif;margin:0;color:var(--yellow);text-shadow:0 0 16px #f7c51e66,0 3px 0 var(--red2)}
+.sub{font-size:14px;color:var(--ivory);margin:2px 0 0}
+.cred{background:#050303;border:2px solid var(--red);border-radius:10px;padding:3px 12px 4px;text-align:center;line-height:1.05;box-shadow:inset 0 2px 8px #000}
+.cred small{display:block;font-size:13px;color:var(--yellow)}
+.cred b{font:700 30px/1.05 Oswald;color:#ff4a3c;text-shadow:0 0 10px #ff4a3c;font-variant-numeric:tabular-nums}
+/* Cotes en bandes de couleur */
+.panel{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;margin-top:14px}
+.odds{border-collapse:separate;border-spacing:0 4px;width:100%;font-size:16px;font-variant-numeric:tabular-nums;margin-top:-4px}
+.odds th{font-weight:500;color:var(--yellow);font-size:13px;text-align:center;padding:0}
+.odds td{text-align:center;font-weight:700;padding:3px 4px;line-height:1.2}
+.odds td:first-child{text-align:left;font-weight:500;font-size:14px;white-space:nowrap;border-radius:6px 0 0 6px;padding-left:10px}
+.odds td:last-child{border-radius:0 6px 6px 0}
+.odds .b5 td{background:var(--red);color:#fff}
+.odds .b4 td{background:var(--yellow);color:#3a2800}
+.odds .b3 td{background:var(--ivory);color:#2a1a10}
+.odds td.off{opacity:.35}
+.odds td.pay{background:#16100f;color:var(--lamp);box-shadow:inset 0 0 0 2px var(--lamp),0 0 12px var(--lamp)}
+.lvl{display:flex;gap:4px;justify-content:center;align-items:center;margin-top:2px;font-size:13px;color:var(--ivory)}
+.lvl i{width:11px;height:11px;border-radius:50%;background:var(--black2);box-shadow:inset 0 1px 2px #000}
+.lvl i.on{background:radial-gradient(circle at 40% 35%,#fff,var(--yellow) 55%,var(--yellow2));box-shadow:0 0 7px var(--yellow)}
+.lamps{display:grid;grid-template-columns:1fr 1fr;gap:5px;align-content:start}
+.lamp{font-size:13px;text-align:center;border-radius:7px;padding:4px 2px;background:var(--black2);color:var(--dim);border:1px solid #3a2d2a;line-height:1.2}
+.lamp.on{background:radial-gradient(ellipse at 50% 30%,#fffbe0,var(--yellow) 75%);color:#3a2800;border-color:var(--yellow);box-shadow:0 0 10px #f7c51e88}
+.lamp.tilt.on{background:var(--red);color:#fff;border-color:#ff6b6b;box-shadow:0 0 14px var(--red)}
+.balls{display:flex;gap:5px;justify-content:center;grid-column:1/-1;align-items:center;font-size:13px;color:var(--ivory);padding-top:2px}
+.balls i{width:13px;height:13px;border-radius:50%;background:var(--black2);box-shadow:inset 0 1px 3px #000}
+.balls i.used{background:radial-gradient(circle at 35% 30%,#fff,#b9c2c8 50%,#4a5258);box-shadow:0 0 4px #fff8}
+.balls i.x{outline:1px dashed var(--yellow2);outline-offset:1px}
+/* Cartes : pastilles reliées par des lignes */
+.cards{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;margin-top:12px}
+.card{border-radius:10px;padding:6px 6px 8px;transition:opacity .3s;display:flex;flex-direction:column}
+.card.c1{background:var(--yellow);box-shadow:inset 0 0 0 2px #fff6,inset 0 -3px 0 #0003}
+.card.c2{background:var(--red);box-shadow:inset 0 0 0 2px #fff3,inset 0 -3px 0 #0003}
+.card.off{opacity:.4}
+.card h2{margin:0 0 4px;font:500 14px/1.2 Oswald;text-align:center}
+.c1 h2{color:#3a2800}.c2 h2{color:#fff}
+.gw{position:relative;flex:1;display:flex;align-items:center}
+.gw svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.grid{position:relative;flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.cell{aspect-ratio:1;margin:2px;display:grid;place-items:center;border-radius:50%;background:var(--ivory);color:#2a1a10;border:1.5px solid var(--black);font:700 clamp(12px,3.2vw,17px)/1 Oswald;transition:background .15s,color .15s,box-shadow .2s}
+.cell.on{background:radial-gradient(circle at 45% 35%,#fff,var(--lamp) 70%);box-shadow:0 0 0 3px var(--red),0 0 12px #fff3a6}
+.c2 .cell.on{box-shadow:0 0 0 3px var(--black),0 0 12px #fff3a6}
+.cell.win{background:var(--black);color:var(--lamp);box-shadow:0 0 0 3px #fff,0 0 16px #fff}
+.cell.just{animation:land .9s ease-out}
+@keyframes land{0%{box-shadow:0 0 0 0 #fff,0 0 30px 10px #fff}}
+.arrows{display:grid;grid-template-rows:auto repeat(5,minmax(0,1fr));gap:3px}
+.arrows .hd{font-size:13px;color:var(--yellow);text-align:center;line-height:1.15;padding:2px 0 6px}
+.arow{display:flex;align-items:center;gap:2px}
+.arow button{width:24px;height:100%;min-height:28px;border:0;border-radius:5px;background:var(--black2);color:var(--dim);font-size:12px;padding:0}
+.arow span{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:700 13px Oswald;color:var(--dim);border:1.5px solid #3a2d2a}
+.arow.lit span{background:var(--yellow);color:var(--black);border-color:var(--yellow);box-shadow:0 0 8px #f7c51e99}
+.arow.lit button:not(:disabled){background:var(--yellow);color:var(--black);box-shadow:0 2px 0 var(--yellow2)}
+.arow button:disabled{cursor:default}
+/* Plateau et commandes */
+.deck{display:grid;gap:10px}
+.play{display:grid;grid-template-columns:auto minmax(96px,124px);gap:12px;justify-content:center;align-items:start}
+.pfwrap{position:relative;background:linear-gradient(135deg,#3a2a26,#1c1412 50%,#0d0908);border-radius:14px;padding:7px;box-shadow:0 0 0 2px var(--yellow2),0 0 0 5px #050303,0 12px 34px #000b}
+#pf{display:block;width:min(calc(100vw - 172px),calc(64svh * .6),400px);aspect-ratio:3/5;border-radius:9px;touch-action:none}
+@media(min-width:960px){#pf{width:min(calc((100svh - 150px) * .6),420px)}}
+.ctl{display:flex;flex-direction:column;gap:10px}
+.btn{min-height:54px;border-radius:14px;border:0;font-weight:700;font-size:16px;line-height:1.1;padding:8px 6px;box-shadow:0 0 0 2px #050303,inset 0 2px 0 #fff6,inset 0 -3px 0 #0005,0 5px 0 #050303;transition:transform .05s,box-shadow .05s}
+.btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 0 0 2px #050303,inset 0 2px 0 #fff4,inset 0 -1px 0 #0005,0 1px 0 #050303}
+.btn:disabled{opacity:.35;cursor:default}
+.btn small{display:block;font-weight:400;font-size:13px;opacity:.85}
+.coin{background:linear-gradient(#ffe066,var(--yellow) 55%,var(--yellow2));color:#3a2800}
+.coin::before{content:"";display:block;width:26px;height:5px;margin:0 auto 5px;border-radius:3px;background:#3a2800;box-shadow:inset 0 2px 2px #000}
+.shoot{background:radial-gradient(ellipse at 50% 20%,#ff6a64,var(--red) 55%,var(--red2));color:#fff;min-height:96px;position:relative;overflow:hidden;text-shadow:0 1px 0 #0006}
+.shoot .pw{position:absolute;left:0;bottom:0;height:7px;background:linear-gradient(90deg,var(--yellow),#fff);width:0;box-shadow:0 0 8px var(--lamp)}
+.nudge{background:linear-gradient(#4a3e3b,#241a18 70%,#120d0c);color:var(--ivory)}
+.extra{background:linear-gradient(#fffaf0,var(--ivory) 60%,#d9ccb0);color:#2a1a10}
+.cash{background:linear-gradient(#3a2d2a,var(--black));color:var(--yellow);box-shadow:0 0 0 2px var(--yellow),inset 0 2px 0 #fff2,0 5px 0 #050303}
+.small{min-height:44px;font-size:14px;background:var(--black2);color:var(--ivory);box-shadow:0 0 0 1px #3a2d2a}
+.small:active:not(:disabled){transform:none;box-shadow:0 0 0 1px #3a2d2a}
+.keys{font-size:13px;color:#a8968c;line-height:1.35;text-align:center}
+.msg{background:#050303;border:2px solid var(--yellow2);border-radius:12px;padding:9px 14px;font-size:16px;color:var(--lamp);min-height:3.1em;line-height:1.35;box-shadow:inset 0 2px 10px #000;text-shadow:0 0 6px #fff3a655}
+/* Aide */
+details{background:var(--black);border:1px solid #3a2d2a;border-radius:12px;padding:12px 16px;font-family:system-ui,sans-serif;font-size:15px;color:#efe5d6}
+summary{font:700 17px Oswald;color:var(--yellow);cursor:pointer;min-height:28px}
+details li{margin:.45em 0}
+details ul{padding-left:1.2em;margin:.4em 0}
+details p{margin:.5em 0 0;color:#b8a89c}
+kbd{font:600 13px Oswald;background:var(--black2);border-radius:4px;padding:0 5px;color:var(--ivory)}
+.foot{font-size:13px;color:#8a7a70;text-align:center;font-family:system-ui,sans-serif}
+.foot button{background:none;border:0;color:#d6b44a;text-decoration:underline;font-size:13px;padding:6px}
+@media(max-width:420px){.cab{padding:10px 10px 24px;gap:10px}.glass{padding:24px 12px 12px}.play{grid-template-columns:auto 84px;gap:8px}.pfwrap{padding:5px}#pf{width:min(calc(100vw - 122px),calc(62svh * .6))}.btn{font-size:14px;padding:8px 4px}.shoot{min-height:84px}.arow button{width:18px}.arow span{width:18px;height:18px}.cards{gap:5px}.panel{gap:6px}.odds td{padding:2px 3px}.odds td:first-child{padding-left:6px;font-size:13px}.lamp{padding:3px 1px}.card{padding:5px 3px 6px}.cell{margin:1.5px;border-width:1px}}
+/* Pendant la partie, sur téléphone : le fronton se replie en un bandeau de
+   petites cartes, le plateau prend la largeur, les commandes passent dessous */
+.mini{display:none}
+@media(max-width:959px){
+.jeu .glass,.jeu details,.jeu .foot,.jeu #bCoin,.jeu #bSound,.jeu .keys{display:none}
+.jeu .cab{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom));gap:8px}
+.jeu .deck{gap:8px}
+.jeu .mini{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 8px;border-radius:12px;background:var(--black);box-shadow:0 0 0 2px var(--yellow2),0 0 0 4px #050303;line-height:1.15}
+.mg{display:grid;grid-template-columns:repeat(5,13px);gap:1px;padding:3px;border:0;border-radius:6px;background:var(--yellow);box-shadow:0 0 0 2px #050303}
+.mg.c2{background:var(--red)}
+.mg.off{opacity:.4}
+.mg i{width:13px;height:13px;border-radius:50%;background:var(--ivory);color:#2a1a10;font:700 8px/13px Oswald,sans-serif;font-style:normal;text-align:center}
+.mg i.on{background:var(--lamp);box-shadow:0 0 0 1.5px var(--red)}
+.mg.c2 i.on{box-shadow:0 0 0 1.5px var(--black)}
+.mg i.win{background:var(--black);color:var(--lamp);box-shadow:0 0 0 1.5px #fff}
+.mid{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px;color:var(--ivory);text-align:center}
+.mid b{font:700 22px/1 Oswald;color:#ff4a3c;text-shadow:0 0 8px #ff4a3c;font-variant-numeric:tabular-nums}
+.mid .mb{display:flex;gap:3px}
+.mid .mb i{width:9px;height:9px;border-radius:50%;background:var(--black2);box-shadow:inset 0 1px 2px #000}
+.mid .mb i.used{background:radial-gradient(circle at 35% 30%,#fff,#b9c2c8 50%,#4a5258)}
+.mid .gain{color:var(--lamp);font-weight:700}
+.mid .btn{min-height:36px;width:100%;max-width:120px;padding:4px 6px;font-size:15px;box-shadow:0 0 0 2px #050303,inset 0 2px 0 #fff3,0 3px 0 #050303}
+.jeu .deck{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"mini mini" "pf pf" "msg ctl";align-items:stretch}
+.jeu .play{display:contents}
+.jeu .mini{grid-area:mini}
+.jeu .pfwrap{grid-area:pf;justify-self:center}
+.jeu .pfwrap{padding:5px}
+.jeu #pf{width:min(calc(100vw - 30px),calc((100svh - 200px) * .6))}
+.jeu .ctl{grid-area:ctl;flex-direction:row;gap:8px}
+.jeu #bNudge,.offre .shoot{display:none}
+.jeu .ctl .btn{width:96px;min-height:68px}
+.jeu .ctl .shoot{width:120px}
+.jeu .ctl .extra,.jeu .ctl .cash{width:92px;padding:6px 3px;font-size:14px}
+.jeu .msg{grid-area:msg;font-size:14px;line-height:1.25;min-height:0;padding:5px 9px;display:flex;align-items:center}
+}
+.foot .inst{display:block;margin:10px auto 0;min-height:48px;padding:8px 18px;border-radius:12px;background:var(--yellow);color:var(--black);font:700 16px Oswald;text-decoration:none;box-shadow:0 4px 0 var(--yellow2)}
+@media(pointer:coarse){.keys{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="cab">
+<section class="glass" aria-label="Fronton">
+  <div class="flag" aria-hidden="true"></div>
+  <div class="bulbs" aria-hidden="true"></div>
+  <div class="top">
+    <div><h1>Miss Belgica</h1><p class="sub">Bingo de café, cinq billes et vingt-cinq trous</p></div>
+    <div class="cred"><small>Crédits</small><b id="credits">25</b></div>
+  </div>
+  <div class="panel">
+    <div>
+      <table class="odds"><thead><tr><th></th><th>Carte 1</th><th>Carte 2</th></tr></thead>
+      <tbody><tr class="b5" id="k5"><td>5 alignés</td><td></td><td></td></tr><tr class="b4" id="k4"><td>4 alignés</td><td></td><td></td></tr><tr class="b3" id="k3"><td>3 alignés</td><td></td><td></td></tr></tbody></table>
+      <div class="lvl" id="lvl" title="Niveau des cotes"></div>
+    </div>
+    <div class="lamps">
+      <div class="lamp" id="lCoins">Pièces : 0</div>
+      <div class="lamp" id="lExt">Temps prolongé</div>
+      <div class="lamp" id="lCard">Carte 2</div>
+      <div class="lamp tilt" id="lTilt">TILT</div>
+      <div class="balls" id="balls"></div>
+    </div>
+  </div>
+  <div class="cards">
+    <div class="card c1" id="card0"><h2>Carte 1</h2><div class="gw"><svg viewBox="0 0 5 5" preserveAspectRatio="none" aria-hidden="true"></svg><div class="grid" id="g0"></div></div></div>
+    <div class="arrows" id="arrows"><div class="hd">Lignes<br>magiques</div></div>
+    <div class="card c2 off" id="card1"><h2>Carte 2 (extra)</h2><div class="gw"><svg viewBox="0 0 5 5" preserveAspectRatio="none" aria-hidden="true"></svg><div class="grid" id="g1"></div></div></div>
+  </div>
+</section>
+
+<section class="deck" aria-label="Plateau">
+  <div class="mini">
+    <button class="mg" id="m0" aria-label="Voir les cartes, les cotes et les lignes magiques"></button>
+    <div class="mid"><span><b id="mCred">25</b> crédits</span><span class="mb" id="mBalls"></span><span class="gain" id="mGain"></span><button class="btn nudge" id="bNudge2" disabled>Secouer</button></div>
+    <button class="mg c2" id="m1" aria-label="Voir les cartes, les cotes et les lignes magiques"></button>
+  </div>
+  <div class="play">
+    <div class="pfwrap"><canvas id="pf" width="300" height="500" aria-label="Plateau de jeu : la bille, les plots et les 25 trous numérotés"></canvas></div>
+    <div class="ctl">
+      <button class="btn coin" id="bCoin">Pièce<small>1 crédit</small></button>
+      <button class="btn shoot" id="bShoot">Tirer<small>maintenir, lâcher</small><span class="pw" id="pw"></span></button>
+      <button class="btn nudge" id="bNudge" disabled>Secouer</button>
+      <button class="btn extra" id="bExtra" hidden>Bille en plus</button>
+      <button class="btn cash" id="bCash" hidden>Encaisser</button>
+      <button class="btn small" id="bSound" aria-pressed="true">Son : oui</button>
+      <div class="keys">Clavier : <kbd>P</kbd> pièce, <kbd>Espace</kbd> tirer, <kbd>S</kbd> secouer</div>
+    </div>
+  </div>
+  <div class="msg" id="msg" role="status">Insérez une pièce pour commencer une partie.</div>
+</section>
+
+<details open>
+  <summary>Comment jouer ?</summary>
+  <ul>
+    <li><b>Pièces.</b> Une pièce lance la partie. Chaque pièce en plus (jusqu'à 20) peut, au hasard, faire monter les cotes, allumer une ligne magique, la carte 2 ou le temps prolongé. C'est le grand suspense de ces machines.</li>
+    <li><b>Tirer.</b> Maintenez le bouton Tirer, ou le doigt sur le plateau (ou la barre d'espace), pour tendre le ressort, lâchez pour lancer la bille. Elle finit dans un trou numéroté, et le numéro s'allume sur les cartes.</li>
+    <li><b>Retour.</b> Une bille qui tombe tout en bas sans entrer dans un trou revient au lanceur : elle ne compte pas. Si elle reste immobile, la machine la secoue d'elle-même.</li>
+    <li><b>Lignes magiques.</b> Une ligne allumée (A à E) peut glisser d'une case à gauche ou à droite avec les flèches ; un numéro qui sort d'un côté revient de l'autre. C'est possible jusqu'avant la 4e bille, ou jusqu'avant la 5e avec le temps prolongé.</li>
+    <li><b>Gagner.</b> 3, 4 ou 5 numéros allumés sur une même ligne, colonne ou grande diagonale rapportent les crédits indiqués dans le tableau des cotes. Chaque carte paie sa meilleure ligne.</li>
+    <li><b>Billes en plus.</b> Après la 5e bille, la machine propose jusqu'à 3 billes supplémentaires. Leur prix grimpe quand vous êtes près d'un gros gain, comme sur les vraies.</li>
+    <li><b>Sur téléphone.</b> Dès la première bille, le plateau prend tout l'écran. Touchez une des petites cartes en haut pour revoir les cartes, les cotes et faire glisser les lignes magiques ; la bille suivante ramène le grand plateau. Secouer est alors entre les deux petites cartes.</li>
+    <li><b>Secouer.</b> Donne une petite poussée à la bille. Trop secouer déclenche le TILT et la partie est perdue.</li>
+  </ul>
+  <p>Les crédits sont fictifs : aucun argent réel n'est en jeu.</p>
+</details>
+<div class="foot">Machine imaginaire, dans l'esprit des bingos électromécaniques de café (1951-1980). <button id="bReset">Remettre 25 crédits</button><button class="inst" id="bInstall" hidden>Installer sur ce téléphone</button></div>
+</div>
+
+<script>
+/*ENGINE*/
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+// ---------- Cartes ----------
+const CARDS0 = [
+  [[8,23,4,15,11],[19,2,13,25,6],[14,21,9,1,17],[3,12,24,7,20],[22,16,5,18,10]],
+  [[13,6,20,3,24],[1,18,11,22,9],[25,7,15,12,4],[10,21,2,16,19],[17,5,23,8,14]],
+];
+const ODDS = [[2,8,48],[3,12,72],[4,16,96],[6,24,150],[8,32,200],[12,48,300]];
+const ROWS = 'ABCDE';
+const MAXCOINS = 20, MAXEXTRA = 3;
+let cards, filled, coins, level, lines, ext, card2, ballsIn, extras, state, ball, nudges, tilted, power = 0, charging = false;
+let credits = 25, justN = 0, justT = 0;
+try { const v = parseInt(localStorage.getItem('missbelgica.credits')); if (v >= 0) credits = v; } catch (e) {}
+const saveCredits = () => { try { localStorage.setItem('missbelgica.credits', credits); } catch (e) {} };
+
+function resetGame() {
+  cards = CARDS0.map(c => c.map(r => r.slice()));
+  filled = new Set(); coins = 0; level = 0; lines = [false,false,false,false,false];
+  ext = false; card2 = false; ballsIn = 0; extras = 0; ball = null; nudges = 0; tilted = false;
+}
+resetGame(); state = 'idle';
+
+// ---------- Son ----------
+let ac = null, sound = true;
+function au() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ac && ac.state === 'suspended') ac.resume(); return ac; }
+function tone(f, d = 0.12, type = 'sine', vol = 0.15, when = 0, f2) {
+  if (!sound || !ac) return;
+  const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.02);
+}
+function noise(d = 0.06, vol = 0.2, freq = 400, when = 0) {
+  if (!sound || !ac) return;
+  const t = ac.currentTime + when, n = ac.sampleRate * d, buf = ac.createBuffer(1, n, ac.sampleRate), ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol; s.buffer = buf;
+  s.connect(f).connect(g).connect(ac.destination); s.start(t);
+}
+const SFX = {
+  coin: () => { tone(988, .09, 'triangle', .18); tone(1319, .25, 'triangle', .16, .08); },
+  feature: () => { tone(1568, .3, 'sine', .14); tone(2093, .4, 'sine', .1, .1); },
+  launch: () => noise(.18, .35, 220),
+  post: () => tone(1400, .03, 'square', .04),
+  bumper: () => { tone(180, .1, 'square', .1, 0, 90); noise(.05, .2, 900); },
+  hole: () => { noise(.08, .4, 300); tone(1047, .5, 'sine', .14, .05); tone(1568, .5, 'sine', .08, .05); },
+  back: () => { tone(660, .12, 'triangle', .12); tone(440, .2, 'triangle', .12, .1); },
+  knock: w => noise(.05, .5, 160, w),
+  thump: () => noise(.08, .25, 140),
+  tilt: () => tone(110, .7, 'sawtooth', .15),
+  shift: () => { noise(.04, .25, 1200); tone(700, .05, 'square', .05); },
+};
+
+// ---------- Calcul des gains ----------
+function lineSets(g) {
+  const L = g.map(r => r.slice());
+  for (let c = 0; c < 5; c++) L.push(g.map(r => r[c]));
+  L.push([0,1,2,3,4].map(i => g[i][i]), [0,1,2,3,4].map(i => g[i][4 - i]));
+  return L;
+}
+function cardResult(ci, set) {
+  if (ci === 1 && !card2) return { k: 0, pay: 0, cells: [] };
+  let best = 0, cells = [];
+  for (const l of lineSets(cards[ci])) {
+    const k = l.filter(n => set.has(n)).length;
+    if (k > best) { best = k; cells = l.filter(n => set.has(n)); }
+  }
+  return { k: best, pay: best >= 3 ? ODDS[level][best - 3] : 0, cells: best >= 3 ? cells : [] };
+}
+const totalPay = set => cardResult(0, set).pay + cardResult(1, set).pay;
+function extraCost() {
+  const now = totalPay(filled); let sum = 0, n = 0;
+  for (let i = 1; i <= 25; i++) if (!filled.has(i)) { const s = new Set(filled); s.add(i); sum += totalPay(s) - now; n++; }
+  return n ? Math.max(1, Math.ceil(sum / n * 1.15)) : 0;
+}
+
+// ---------- Affichage du fronton ----------
+const arrowsEl = $('arrows');
+ROWS.split('').forEach((r, i) => {
+  const d = document.createElement('div'); d.className = 'arow'; d.id = 'ar' + i;
+  d.innerHTML = `<button aria-label="Ligne ${r} vers la gauche" data-r="${i}" data-d="-1">◀</button><span>${r}</span><button aria-label="Ligne ${r} vers la droite" data-r="${i}" data-d="1">▶</button>`;
+  arrowsEl.appendChild(d);
+});
+$('lvl').innerHTML = 'Cotes ' + ODDS.map(() => '<i></i>').join('');
+// Lignes qui relient les pastilles : rangées, colonnes et grandes diagonales
+const LINES = [0, 1, 2, 3, 4].map(i => `M.5 ${i + .5}H4.5M${i + .5} .5V4.5`).join('') + 'M.5 .5L4.5 4.5M4.5 .5L.5 4.5';
+document.querySelectorAll('.gw svg').forEach(sv => { sv.innerHTML = `<path d="${LINES}" fill="none" stroke="#16100f" stroke-opacity=".55" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`; });
+const canShift = () => !tilted && (state === 'ready' || state === 'idle' && coins > 0) && ballsIn < (ext ? 4 : 3);
+
+function render() {
+  const res = [cardResult(0, filled), cardResult(1, filled)], fresh = performance.now() - justT < 900;
+  [0, 1].forEach(ci => {
+    $('g' + ci).innerHTML = cards[ci].flat().map(n =>
+      `<div class="cell${filled.has(n) ? ' on' : ''}${res[ci].cells.includes(n) ? ' win' : ''}${fresh && n === justN ? ' just' : ''}">${n}</div>`).join('');
+    ODDS[level].forEach((v, k) => {
+      const td = $('k' + (k + 3)).children[ci + 1], off = ci === 1 && !card2;
+      td.textContent = off ? '–' : v;
+      td.className = res[ci].k === k + 3 ? 'pay' : off ? 'off' : '';
+    });
+  });
+  $('card1').classList.toggle('off', !card2);
+  [...$('lvl').children].forEach((el, i) => el.classList.toggle('on', i <= level));
+  const sh = canShift();
+  lines.forEach((on, i) => {
+    const r = $('ar' + i); r.classList.toggle('lit', on);
+    r.querySelectorAll('button').forEach(b => b.disabled = !(on && sh));
+  });
+  $('lCoins').textContent = 'Pièces : ' + coins; $('lCoins').classList.toggle('on', coins > 0);
+  $('lExt').classList.toggle('on', ext); $('lCard').classList.toggle('on', card2); $('lTilt').classList.toggle('on', tilted);
+  let bh = 'Billes ';
+  for (let i = 0; i < 5 + extras; i++) bh += `<i class="${i < ballsIn ? 'used' : ''}${i >= 5 ? ' x' : ''}"></i>`;
+  $('balls').innerHTML = bh;
+  $('credits').textContent = credits;
+  [0, 1].forEach(ci => { $('m' + ci).innerHTML = cards[ci].flat().map(n =>
+    `<i class="${filled.has(n) ? 'on' : ''}${res[ci].cells.includes(n) ? ' win' : ''}">${n}</i>`).join(''); });
+  $('m1').classList.toggle('off', !card2);
+  $('mCred').textContent = credits;
+  $('mBalls').innerHTML = Array.from({ length: 5 + extras }, (_, i) => `<i class="${i < ballsIn ? 'used' : ''}"></i>`).join('');
+  const gain = res[0].pay + res[1].pay;
+  $('mGain').textContent = gain ? 'Gain ' + gain : '';
+  keepAwake(state !== 'idle' || !!ball);
+  $('bCoin').disabled = !((state === 'idle' || (state === 'ready' && ballsIn === 0 && !ball)) && coins < MAXCOINS && credits > 0);
+  $('bShoot').disabled = !((state === 'ready' || state === 'idle' && coins > 0) && !ball);
+  $('bNudge').disabled = $('bNudge2').disabled = !(ball && !ball.done);
+  const offer = state === 'offer';
+  $('bExtra').hidden = $('bCash').hidden = !offer; document.body.classList.toggle('offre', offer);
+  const cr = n => n + ' crédit' + (n > 1 ? 's' : '');
+  if (offer) { const c = extraCost(), pay = totalPay(filled); $('bExtra').innerHTML = `Bille en plus<small>${cr(c)}</small>`; $('bExtra').disabled = credits < c; $('bCash').innerHTML = `Encaisser<small>${cr(pay)}</small>`; }
+}
+const say = t => { $('msg').textContent = t; };
+
+// ---------- Plateau agrandi pendant la partie (téléphone) ----------
+const narrow = matchMedia('(max-width:959px)');
+function setPlay(on) {
+  if (document.body.classList.contains('jeu') === on) return;
+  document.body.classList.toggle('jeu', on);
+  if (narrow.matches) window.scrollTo(0, 0);
+}
+$('m0').onclick = $('m1').onclick = () => setPlay(false);
+
+// ---------- L'écran reste allumé pendant une partie ----------
+let wake = null, wakeBusy = false;
+function keepAwake(on) {
+  if (!('wakeLock' in navigator) || wakeBusy) return;
+  if (on && !wake && document.visibilityState === 'visible') {
+    wakeBusy = true;
+    navigator.wakeLock.request('screen').then(w => { wake = w; w.addEventListener('release', () => { wake = null; }); })
+      .catch(() => {}).finally(() => { wakeBusy = false; });
+  } else if (!on && wake) { wake.release().catch(() => {}); wake = null; }
+}
+document.addEventListener('visibilitychange', () => keepAwake(state !== 'idle' || !!ball));
+
+// ---------- Installation sur l'écran d'accueil ----------
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('bInstall').hidden = false; });
+window.addEventListener('appinstalled', () => { installEvt = null; $('bInstall').hidden = true; });
+$('bInstall').onclick = () => { if (installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; $('bInstall').hidden = true; }); } };
+if ('serviceWorker' in navigator && window.self === window.top && /^(https:|http:\/\/localhost)/.test(location.href))
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ---------- Pièces ----------
+function insertCoin() {
+  au();
+  if ($('bCoin').disabled) return;
+  if (credits <= 0) { say('Plus de crédits. Utilisez « Remettre 25 crédits » en bas de page.'); return; }
+  if (state === 'idle' && coins === 0) { resetGame(); }
+  credits--; coins++; saveCredits(); state = 'ready'; SFX.coin();
+  const got = [];
+  if (level < ODDS.length - 1 && Math.random() < 0.22) { level++; got.push('les cotes montent'); }
+  if (Math.random() < 0.2) { const off = lines.map((v, i) => v ? -1 : i).filter(i => i >= 0); if (off.length) { const i = off[Math.random() * off.length | 0]; lines[i] = true; got.push('ligne magique ' + ROWS[i]); } }
+  if (!card2 && Math.random() < 0.12) { card2 = true; got.push('carte 2 allumée'); }
+  if (!ext && Math.random() < 0.1) { ext = true; got.push('temps prolongé'); }
+  if (got.length) { setTimeout(SFX.feature, 200); say('Pièce ' + coins + ' : ' + got.join(', ') + ' !'); }
+  else say(coins === 1 ? 'Partie lancée. Ajoutez des pièces pour tenter des options, ou tirez la première bille.' : 'Pièce ' + coins + ' : rien de neuf cette fois.');
+  render();
+}
+$('bCoin').onclick = insertCoin;
+
+// ---------- Lignes magiques ----------
+arrowsEl.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const r = +b.dataset.r, d = +b.dataset.d;
+  cards.forEach(c => { const row = c[r]; if (d > 0) row.unshift(row.pop()); else row.push(row.shift()); });
+  au(); SFX.shift(); render();
+});
+
+// ---------- Lancer ----------
+const sb = $('bShoot');
+let chargeStart = 0, hinted = false;
+function startCharge() {
+  if (sb.disabled || charging) return false; au();
+  if (state === 'idle' && coins > 0) state = 'ready';
+  charging = true; chargeStart = performance.now(); return true;
+}
+sb.addEventListener('pointerdown', e => { if (startCharge()) { e.preventDefault(); try { sb.setPointerCapture(e.pointerId); } catch (_) {} } });
+const release = () => {
+  if (!charging) return; charging = false; $('pw').style.width = '0';
+  if (state !== 'ready' || ball) return;
+  const p = Math.min(1, (performance.now() - chargeStart) / 900);
+  ball = PF.newBall(7 + p * 4 + (Math.random() - 0.5) * 0.4); nudges = 0; SFX.launch(); setPlay(true);
+  say('Bille ' + (ballsIn + 1) + ' en jeu…' + (hinted || !narrow.matches ? '' : ' Touchez une petite carte pour revoir les cartes en grand.')); hinted = true; render();
+};
+sb.addEventListener('pointerup', release); sb.addEventListener('pointercancel', release);
+sb.addEventListener('contextmenu', e => e.preventDefault());
+const pfc = $('pf');
+pfc.addEventListener('pointerdown', e => { if (startCharge()) { e.preventDefault(); try { pfc.setPointerCapture(e.pointerId); } catch (_) {} } });
+pfc.addEventListener('pointerup', release); pfc.addEventListener('pointercancel', release);
+pfc.addEventListener('contextmenu', e => e.preventDefault());
+
+function nudge() {
+  if (!ball || ball.done) return;
+  nudges++; ball.vx += (Math.random() - 0.5) * 2.4; ball.vy -= Math.random() * 1.2; noise(.1, .3, 120); shake(4);
+  if (nudges >= 4 || (nudges === 3 && Math.random() < 0.4)) {
+    tilted = true; ball = null; state = 'idle'; coins = 0; SFX.tilt(); setPlay(false); say('TILT ! Vous avez trop secoué la machine : la partie est perdue.'); render();
+  } else if (nudges === 2) say('Attention, la machine n\'aime pas être secouée…');
+}
+$('bNudge').onclick = $('bNudge2').onclick = nudge;
+function shake(px) { $('pf').animate([{ transform: 'translateX(0)' }, { transform: `translateX(${px}px)` }, { transform: `translateX(${-px}px)` }, { transform: 'translateX(0)' }], { duration: 160 }); }
+
+// Clavier : Espace tire (maintenir), P met une pièce, S secoue
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const onOther = e.target.closest && e.target.closest('button,summary,a,input') && e.target !== sb;
+  if ((e.key === ' ' || (e.key === 'Enter' && e.target === sb)) && !onOther) { e.preventDefault(); if (!e.repeat) startCharge(); }
+  else if (!onOther && (e.key === 'p' || e.key === 'P')) insertCoin();
+  else if (!onOther && (e.key === 's' || e.key === 'S')) nudge();
+});
+document.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') release(); });
+
+// ---------- Fin de bille et de partie ----------
+function landed(n) {
+  filled.add(n); ballsIn++; ball = null; SFX.hole(); justN = n; justT = performance.now();
+  const r = cardResult(0, filled), r2 = cardResult(1, filled);
+  let t = 'Bille dans le ' + n + '.';
+  if (r.pay + r2.pay) t += ' Gain actuel : ' + (r.pay + r2.pay) + ' crédits.';
+  if (ballsIn === (ext ? 4 : 3) && lines.some(Boolean)) t += ' Les lignes magiques sont maintenant bloquées.';
+  say(t);
+  if (ballsIn >= 5 + extras) setTimeout(afterLast, 500); else state = 'ready';
+  render();
+}
+function afterLast() {
+  if (extras < MAXEXTRA && filled.size < 25) {
+    state = 'offer';
+    say('Fin des billes. Une bille en plus, ou vous encaissez ?');
+    render();
+  } else endGame();
+}
+$('bExtra').onclick = () => {
+  const c = extraCost(); if (credits < c) return;
+  credits -= c; extras++; saveCredits(); state = 'ready'; SFX.coin(); say('Bille supplémentaire achetée. Tirez !'); render();
+};
+$('bCash').onclick = () => endGame();
+function endGame() {
+  const pay = totalPay(filled); state = 'idle'; coins = 0; setPlay(false);
+  if (pay > 0) {
+    say(`Gagné ! ${pay} crédits. Insérez une pièce pour rejouer.`);
+    let i = 0; const tick = () => { credits++; SFX.knock(0); render(); if (++i < pay) setTimeout(tick, pay > 60 ? 25 : 70); else saveCredits(); }; tick();
+  } else { say('Pas de ligne gagnante cette fois. Insérez une pièce pour rejouer.'); saveCredits(); }
+  render();
+}
+
+$('bSound').onclick = () => { sound = !sound; au(); $('bSound').textContent = 'Son : ' + (sound ? 'oui' : 'non'); $('bSound').setAttribute('aria-pressed', sound); };
+$('bReset').onclick = () => { credits = 25; saveCredits(); render(); say('25 crédits remis dans la machine.'); };
+
+// ---------- Dessin du plateau ----------
+// Le décor fixe (bois, ivoire, cuvettes, plots, rails) est peint une fois dans un
+// calque à part ; chaque image ne redessine que ce qui bouge.
+const cv = $('pf'), cx = cv.getContext('2d'), bg = document.createElement('canvas'), bx = bg.getContext('2d');
+const W = PF.W, H = PF.H, R = PF.R, LX = PF.LANE_X, FX = (PF.WALL_L + LX) / 2;
+let S = 1;
+function fieldPath(c) { c.beginPath(); c.moveTo(PF.WALL_L, H); c.lineTo(PF.WALL_L, PF.ARC_CY); c.arc(PF.ARC_CX, PF.ARC_CY, PF.ARC_R, Math.PI, 0); c.lineTo(PF.WALL_R, H); c.closePath(); }
+function rubber(c, x, y, r) {
+  c.fillStyle = 'rgba(40,10,5,.22)'; c.beginPath(); c.arc(x + 1.5, y + 2.2, r + .5, 0, 7); c.fill();
+  c.fillStyle = '#fbfaf6'; c.strokeStyle = '#2e2622'; c.lineWidth = 1.2; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke();
+  const g = c.createRadialGradient(x - .6, y - .6, .2, x, y, r * .45); g.addColorStop(0, '#fff'); g.addColorStop(1, '#8a6a2a');
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, Math.max(1.5, r * .4), 0, 7); c.fill();
+}
+function paintBg() {
+  bg.width = cv.width; bg.height = cv.height; const c = bx; c.setTransform(S, 0, 0, S, 0, 0);
+  // caisse en bois sombre
+  const wg = c.createLinearGradient(0, 0, W, H); wg.addColorStop(0, '#3a2a26'); wg.addColorStop(1, '#120c0b');
+  c.fillStyle = wg; c.fillRect(0, 0, W, H);
+  let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = .6;
+  for (let i = 0; i < 40; i++) { const y = rnd() * H; c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(W * .3, y + rnd() * 16 - 8, W * .7, y + rnd() * 16 - 8, W, y + rnd() * 10 - 5); c.stroke(); }
+  // plateau ivoire et rayons jaunes
+  c.save(); fieldPath(c); c.clip();
+  const ig = c.createLinearGradient(0, 0, 0, H); ig.addColorStop(0, '#fdf6e4'); ig.addColorStop(1, '#f1e4c4');
+  c.fillStyle = ig; c.fillRect(0, 0, W, H);
+  c.fillStyle = 'rgba(247,197,30,.28)';
+  for (let i = 0; i < 22; i++) { const a = Math.PI + i / 22 * Math.PI; c.beginPath(); c.moveTo(FX, 470); c.lineTo(FX + Math.cos(a) * 700, 470 + Math.sin(a) * 700); c.lineTo(FX + Math.cos(a + .07) * 700, 470 + Math.sin(a + .07) * 700); c.fill(); }
+  // filet rouge qui suit l'arc
+  c.strokeStyle = 'rgba(215,38,46,.55)'; c.lineWidth = 1.5; c.beginPath(); c.arc(PF.ARC_CX, PF.ARC_CY, PF.ARC_R - 16, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
+  c.fillStyle = '#d7262e'; c.font = '400 16px Limelight, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Bingo', 150, 128);
+  // couloir de lancement
+  c.fillStyle = '#f3dc8a'; c.fillRect(LX, 0, PF.WALL_R - LX, H);
+  c.fillStyle = 'rgba(215,38,46,.75)';
+  for (let y = 210; y < 440; y += 34) { c.beginPath(); c.moveTo(280, y); c.lineTo(286, y + 9); c.lineTo(280, y + 5); c.lineTo(274, y + 9); c.closePath(); c.fill(); }
+  // bac de retour, avec les trois couleurs
+  const tg = c.createLinearGradient(0, 438, 0, H); tg.addColorStop(0, '#d7262e'); tg.addColorStop(1, '#7a0e16');
+  c.fillStyle = tg; c.fillRect(PF.WALL_L, 438, LX - PF.WALL_L, H - 438);
+  const third = (LX - PF.WALL_L) / 3;
+  ['#16100f', '#f7c51e', '#d7262e'].forEach((col, i) => { c.fillStyle = col; c.fillRect(PF.WALL_L + i * third, 436, third, 4); });
+  c.fillStyle = '#f7c51e'; c.font = '400 19px Limelight, serif'; c.fillText('Miss Belgica', FX, 461);
+  c.fillStyle = '#fff3d6'; c.font = '500 10px Oswald, sans-serif'; c.fillText('Retour au lanceur', FX, 484);
+  // trous : collerette rouge dentelée, bague jaune, cuvette noire, gros numéro dessous
+  for (const h of PF.holes) {
+    const star = (dx, dy) => { c.beginPath(); for (let a = 0; a < 20; a++) { const t = a / 20 * Math.PI * 2, r = a % 2 ? 13 : 16.5; c[a ? 'lineTo' : 'moveTo'](h.x + dx + Math.cos(t) * r, h.y + dy + Math.sin(t) * r); } c.closePath(); };
+    c.fillStyle = 'rgba(60,20,5,.22)'; star(1.2, 1.8); c.fill();
+    c.fillStyle = '#d7262e'; star(0, 0); c.fill();
+    const rg = c.createLinearGradient(h.x - 12, h.y - 12, h.x + 12, h.y + 12);
+    rg.addColorStop(0, '#fff2a0'); rg.addColorStop(.5, '#f7c51e'); rg.addColorStop(1, '#9a7208');
+    c.fillStyle = rg; c.beginPath(); c.arc(h.x, h.y, 12, 0, 7); c.fill();
+    const hg = c.createRadialGradient(h.x, h.y + 3, 1, h.x, h.y, 10);
+    hg.addColorStop(0, '#3a2a26'); hg.addColorStop(1, '#050303');
+    c.fillStyle = hg; c.beginPath(); c.arc(h.x, h.y, 9.5, 0, 7); c.fill();
+    c.fillStyle = '#16100f'; c.font = '700 14px Oswald, sans-serif'; c.fillText(h.n, h.x, h.y + 26);
+  }
+  c.save(); c.beginPath(); c.rect(0, 0, LX, H); c.clip();
+  for (const p of PF.posts) rubber(c, p.x, p.y, p.r);
+  c.restore();
+  c.restore();
+  // rails noirs filetés de jaune, paroi du couloir
+  c.lineJoin = 'round';
+  fieldPath(c); c.strokeStyle = '#0a0606'; c.lineWidth = 7; c.stroke();
+  fieldPath(c); c.strokeStyle = '#c2930c'; c.lineWidth = 1.6; c.stroke();
+  c.strokeStyle = '#0a0606'; c.lineWidth = 4; c.beginPath(); c.moveTo(LX, PF.LANE_TOP); c.lineTo(LX, H); c.stroke();
+  c.strokeStyle = '#e8dcc0'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(LX, PF.LANE_TOP); c.lineTo(LX, H); c.stroke();
+  // portillon à sens unique
+  c.strokeStyle = '#c2930c'; c.lineWidth = 2; c.beginPath(); c.moveTo(LX, PF.LANE_TOP); c.lineTo(LX - 2, PF.LANE_TOP - 22); c.stroke();
+}
+function fit() {
+  const d = Math.min(window.devicePixelRatio || 1, 3), w = Math.max(150, cv.clientWidth);
+  cv.width = Math.round(w * d); cv.height = Math.round(w * d * H / W); S = cv.width / W; paintBg();
+}
+const pfRO = new ResizeObserver(fit); pfRO.observe(cv);
+document.fonts && document.fonts.ready.then(fit);
+
+function drawBall(x, y, r, shadow = true) {
+  if (shadow) { cx.fillStyle = 'rgba(40,10,5,.3)'; cx.beginPath(); cx.ellipse(x + 2.5, y + 3.5, r, r * .85, 0, 0, 7); cx.fill(); }
+  const g = cx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r);
+  g.addColorStop(0, '#fff'); g.addColorStop(.4, '#d3dade'); g.addColorStop(.85, '#5d666c'); g.addColorStop(1, '#3a4045');
+  cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fill();
+}
+let glassG = null;
+function draw(t) {
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(bg, 0, 0); cx.setTransform(S, 0, 0, S, 0, 0);
+  // billes déjà logées, cuvettes allumées
+  for (const h of PF.holes) if (filled.has(h.n)) {
+    cx.strokeStyle = 'rgba(255,243,166,.95)'; cx.lineWidth = 2.5; cx.beginPath(); cx.arc(h.x, h.y, 18.5, 0, 7); cx.stroke();
+    drawBall(h.x, h.y, R + .5, false);
+  }
+  if (justN && t - justT < 700) {
+    const h = PF.holes.find(o => o.n === justN), k = (t - justT) / 700;
+    cx.strokeStyle = `rgba(247,197,30,${1 - k})`; cx.lineWidth = 3; cx.beginPath(); cx.arc(h.x, h.y, 18 + k * 22, 0, 7); cx.stroke();
+  }
+  // champignons
+  for (const b of PF.bumpers) {
+    const lit = b.flash && t - b.flash < 150;
+    cx.fillStyle = 'rgba(40,10,5,.3)'; cx.beginPath(); cx.arc(b.x + 2, b.y + 3, b.r + 3, 0, 7); cx.fill();
+    cx.fillStyle = '#fbfaf6'; cx.strokeStyle = '#2e2622'; cx.lineWidth = 1.2; cx.beginPath(); cx.arc(b.x, b.y, b.r + 3, 0, 7); cx.fill(); cx.stroke();
+    const g = cx.createRadialGradient(b.x - 3, b.y - 4, 1, b.x, b.y, b.r);
+    if (lit) { g.addColorStop(0, '#fff'); g.addColorStop(1, '#f7c51e'); } else { g.addColorStop(0, '#5a4a46'); g.addColorStop(1, '#0a0606'); }
+    cx.fillStyle = g; cx.beginPath(); cx.arc(b.x, b.y, b.r, 0, 7); cx.fill();
+    cx.fillStyle = lit ? '#d7262e' : '#f7c51e'; cx.font = '700 12px Oswald, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('★', b.x, b.y + 1);
+  }
+  // lanceur
+  const pull = charging ? Math.min(1, (performance.now() - chargeStart) / 900) : 0;
+  $('pw').style.width = (pull * 100) + '%';
+  const tip = 484 + pull * 10;
+  cx.strokeStyle = '#9a9a9a'; cx.lineWidth = 1.5; cx.beginPath();
+  for (let i = 0; i <= 6; i++) cx.lineTo(i % 2 ? 275 : 285, tip + 3 + i * (H - tip - 3) / 6); cx.stroke();
+  const pg = cx.createLinearGradient(276, 0, 284, 0); pg.addColorStop(0, '#555'); pg.addColorStop(.5, '#eee'); pg.addColorStop(1, '#555');
+  cx.fillStyle = pg; cx.fillRect(277, tip, 6, H - tip); cx.fillRect(273, tip, 14, 3);
+  if (ball) drawBall(ball.x, ball.y, R);
+  else if (state === 'ready') drawBall(280, tip - R, R);
+  // reflet de la vitre
+  if (!glassG) { glassG = cx.createLinearGradient(0, 0, W, H * .6); glassG.addColorStop(0, 'rgba(255,255,255,0)'); glassG.addColorStop(.45, 'rgba(255,255,255,.07)'); glassG.addColorStop(.55, 'rgba(255,255,255,0)'); }
+  cx.fillStyle = glassG; cx.fillRect(0, 0, W, H);
+}
+
+// ---------- Boucle ----------
+// Pas fixe de 180 pas par seconde : la bille va à la même vitesse sur un
+// écran à 60 Hz et sur un téléphone à 120 Hz.
+let lastSnd = 0, lastT = 0, acc = 0;
+const STEP_MS = 1000 / 180;
+function loop(t) {
+  acc = Math.min(acc + (lastT ? t - lastT : 0), STEP_MS * 12); lastT = t;
+  if (!ball || ball.done) acc = 0;
+  if (ball && !ball.done) {
+    for (; acc >= STEP_MS; acc -= STEP_MS) {
+      const ev = PF.step(ball, filled);
+      if (ev === 'post' && t - lastSnd > 40) { SFX.post(); lastSnd = t; }
+      if (ev === 'kick') { SFX.thump(); shake(2); }
+      if (ev === 'bumper') { SFX.bumper(); for (const b of PF.bumpers) if (Math.hypot(b.x - ball.x, b.y - ball.y) < b.r + R + 3) b.flash = t; }
+      if (ev === 'hole') { landed(ball.done.hole); break; }
+      if (ev === 'drain') {
+        const d = ball.done; ball = null; SFX.back();
+        say(d.lane ? 'La bille est retombée sur le ressort : tirez à nouveau, elle ne compte pas.'
+          : d.lost ? 'La bille ne trouvait pas de trou : la machine la rend au lanceur. Tirez à nouveau.'
+          : 'Retour ! La bille revient au lanceur, elle ne compte pas. Tirez à nouveau.');
+        render(); break;
+      }
+    }
+  }
+  draw(t);
+  requestAnimationFrame(loop);
+}
+
+// ---------- Reprise après une mise à jour de la page ----------
+function start(d) {
+  if (d && d.cards) {
+    cards = d.cards; filled = new Set(d.filled); coins = d.coins; level = d.level; lines = d.lines; ext = d.ext; card2 = d.card2;
+    ballsIn = d.ballsIn; extras = d.extras; nudges = 0; tilted = d.tilted; state = d.state === 'offer' ? 'offer' : d.state === 'ready' ? 'ready' : 'idle';
+  }
+  render(); requestAnimationFrame(loop);
+}
+window.claude?.hot?.snapshot?.(() => ({ cards, filled: [...filled], coins, level, lines, ext, card2, ballsIn, extras, tilted, state }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
