@@ -251,7 +251,9 @@ kbd{font:600 13px Oswald;background:var(--black2);border-radius:4px;padding:0 5p
       <div class="lamp" id="lCard">Carte 2</div>
       <div class="lamp tilt" id="lTilt">TILT</div>
       <div class="lamp" id="lHappy">Happy hour</div>
+      <div class="lamp" id="lZinc">Tour du zinc</div>
       <div class="lamp" id="lPatron">Patron ×2</div>
+      <div class="lamp tilt" id="lAddition">Addition ÷2</div>
       <div class="balls" id="balls"></div>
     </div>
   </div>
@@ -292,10 +294,11 @@ kbd{font:600 13px Oswald;background:var(--black2);border-radius:4px;padding:0 5p
     <li><b>Retour.</b> Une bille qui tombe tout en bas sans entrer dans un trou revient au lanceur : elle ne compte pas. Si elle reste immobile, la machine la secoue d'elle-même.</li>
     <li><b>Lignes magiques.</b> Une ligne allumée (A à E) peut glisser d'une case à gauche ou à droite avec les flèches ; un numéro qui sort d'un côté revient de l'autre. C'est possible jusqu'avant la 4e bille, ou jusqu'avant la 5e avec le temps prolongé.</li>
     <li><b>Numéros à faire.</b> Un anneau entoure les numéros qui feraient gagner, sur les cartes et autour des trous du plateau. Sa couleur est celle de la bande de cotes qu'il rapporterait : ivoire pour 3 alignés, jaune pour 4, rouge pour 5. Plus le gain est gros, plus il clignote.</li>
-    <li><b>Les capsules.</b> Les trois lampes sous chaque capsule comptent les tours : un tour, c'est avoir touché les trois capsules. Au troisième tour, les cotes des cartes allumées montent d'un cran ; si elles sont déjà au plus haut, le patron offre une bille.</li>
+    <li><b>Les capsules.</b> Les trois lampes sous chaque capsule comptent les tours : un tour, c'est avoir touché les trois capsules. Chaque tour allume un bonus : le 1er le tour du zinc, le 2e le trou du patron, le 3e une bille offerte.</li>
+    <li><b>Le tour du zinc.</b> Une fois allumé, les quatre coins d'une carte allumés rapportent autant que 5 alignés, en plus de la meilleure ligne.</li>
+    <li><b>Le trou du patron.</b> À chaque partie, un trou porte une collerette dorée, pâle tant qu'il n'est pas allumé. Une fois allumé, une bille dedans double le gain de la partie, même si elle y était déjà.</li>
+    <li><b>Le trou de l'addition.</b> Un autre trou porte une collerette noire cerclée de rouge. Une bille dedans divise le gain de la partie par deux.</li>
     <li><b>L'ardoise du patron.</b> Une bille qui retombe par la fente au milieu du bac fait un trait de craie. L'ardoise se garde d'une partie à l'autre : au troisième trait, le patron offre une bille.</li>
-    <li><b>Le trou du patron.</b> À chaque partie, un trou porte une collerette dorée. Une bille dedans double le gain de la partie.</li>
-    <li><b>Le tour du zinc.</b> Les quatre coins d'une carte allumés rapportent autant que 5 alignés, en plus de la meilleure ligne.</li>
     <li><b>Happy hour.</b> De 17 h à 19 h, les cotes des deux cartes démarrent un cran plus haut.</li>
     <li><b>Gagner.</b> 3, 4 ou 5 numéros allumés sur une même ligne, colonne ou grande diagonale rapportent les crédits indiqués dans le tableau des cotes. Chaque carte paie sa meilleure ligne.</li>
     <li><b>Billes en plus.</b> Après la 5e bille, la machine propose jusqu'à 3 billes supplémentaires. Leur prix grimpe quand vous êtes près d'un gros gain, comme sur les vraies.</li>
@@ -323,9 +326,10 @@ const ROWS = 'ABCDE';
 const MAXCOINS = 20, MAXEXTRA = 3;
 let cards, filled, coins, levels, lines, ext, card2, ballsIn, extras, state, ball, nudges, tilted, power = 0, charging = false;
 let credits = 25, justN = 0, justT = 0;
-// Règles Miss Belgica : capsules en trois tours, ardoise du patron (gardée d'une
-// partie à l'autre), trou du patron, happy hour, tour du zinc.
-let capRound = 0, capSeen = new Set(), gifts = 0, patron = 1, patronHit = false, happy = false, ardoise = 0, ardT = 0;
+// Règles Miss Belgica : les capsules allument les bonus (tour du zinc, trou du
+// patron, bille offerte) ; trou de l'addition ; ardoise du patron (gardée d'une
+// partie à l'autre) ; happy hour.
+let capRound = 0, capSeen = new Set(), gifts = 0, patron = 1, addition = 2, zincOn = false, patronOn = false, happy = false, ardoise = 0, ardT = 0;
 try { const v = parseInt(localStorage.getItem('missbelgica.ardoise')); if (v >= 0 && v < 3) ardoise = v; } catch (e) {}
 const saveArdoise = () => { try { localStorage.setItem('missbelgica.ardoise', ardoise); } catch (e) {} };
 const HAPPY_FROM = 17, HAPPY_TO = 19;          // happy hour : de 17 h à 19 h
@@ -337,8 +341,9 @@ function resetGame() {
   cards = CARDS0.map(c => c.map(r => r.slice()));
   filled = new Set(); coins = 0; levels = [0, 0]; lines = [false,false,false,false,false];
   ext = false; card2 = false; ballsIn = 0; extras = 0; ball = null; nudges = 0; tilted = false;
-  capRound = 0; capSeen = new Set(); gifts = 0; patronHit = false;
+  capRound = 0; capSeen = new Set(); gifts = 0; zincOn = false; patronOn = false;
   patron = 1 + Math.floor(Math.random() * 25);
+  addition = 1 + Math.floor(Math.random() * 24); if (addition >= patron) addition++;
   const hr = new Date().getHours(); happy = hr >= HAPPY_FROM && hr < HAPPY_TO;
   if (happy) levels = [1, 1];
 }
@@ -391,13 +396,20 @@ function cardResult(ci, set) {
     const k = l.filter(n => set.has(n)).length;
     if (k > best) { best = k; cells = l.filter(n => set.has(n)); }
   }
-  // tour du zinc : les quatre coins allumés paient autant que 5 alignés, en plus
-  const g = cards[ci], corners = [g[0][0], g[0][4], g[4][0], g[4][4]], zinc = corners.every(n => set.has(n));
+  // tour du zinc (une fois allumé par les capsules) : les quatre coins paient
+  // autant que 5 alignés, en plus de la meilleure ligne
+  const g = cards[ci], corners = [g[0][0], g[0][4], g[4][0], g[4][4]], zinc = zincOn && corners.every(n => set.has(n));
   const pay = (best >= 3 ? ODDS[levels[ci]][best - 3] : 0) + (zinc ? ODDS[levels[ci]][2] : 0);
   return { k: best, pay, zinc, cells: [...(best >= 3 ? cells : []), ...(zinc ? corners : [])] };
 }
-// trou du patron : une bille dedans double le gain de la partie
-const totalPay = (set, ph = patronHit || set.has(patron)) => (cardResult(0, set).pay + cardResult(1, set).pay) * (ph ? 2 : 1);
+// trou du patron (une fois allumé) : gain doublé ; trou de l'addition : gain
+// divisé par deux. Une bille déjà dans le trou du patron compte quand il s'allume.
+function totalPay(set) {
+  let p = cardResult(0, set).pay + cardResult(1, set).pay;
+  if (patronOn && set.has(patron)) p *= 2;
+  if (set.has(addition)) p = Math.floor(p / 2);
+  return p;
+}
 function extraCost() {
   const now = totalPay(filled); let sum = 0, n = 0;
   for (let i = 1; i <= 25; i++) if (!filled.has(i)) { const s = new Set(filled); s.add(i); sum += totalPay(s) - now; n++; }
@@ -427,6 +439,7 @@ function hints(res) {
   for (let n = 1; n <= 25; n++) {
     if (filled.has(n)) continue;
     const s = new Set(filled); s.add(n);
+    if (totalPay(s) <= totalPay(filled)) continue;   // pas l'addition qui mangerait le gain
     [0, 1].forEach(ci => {
       const r = cardResult(ci, s);
       if (r.pay > res[ci].pay) { const k = r.zinc && !res[ci].zinc ? 5 : r.k; h[ci][n] = k; hint[n] = Math.max(hint[n] || 0, k); }
@@ -456,7 +469,8 @@ function render() {
   });
   $('lCoins').textContent = 'Pièces : ' + coins; $('lCoins').classList.toggle('on', coins > 0);
   $('lExt').classList.toggle('on', ext); $('lCard').classList.toggle('on', card2); $('lTilt').classList.toggle('on', tilted);
-  $('lHappy').classList.toggle('on', happy && state !== 'idle'); $('lPatron').classList.toggle('on', patronHit);
+  $('lHappy').classList.toggle('on', happy && state !== 'idle'); $('lZinc').classList.toggle('on', zincOn); $('lPatron').classList.toggle('on', patronOn);
+  $('lAddition').classList.toggle('on', state !== 'idle' && filled.has(addition));
   let bh = 'Billes ';
   for (let i = 0; i < totalBalls(); i++) bh += `<i class="${i < ballsIn ? 'used' : ''}${i >= 5 ? ' x' : ''}"></i>`;
   $('balls').innerHTML = bh;
@@ -587,7 +601,8 @@ document.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter'
 function landed(n) {
   filled.add(n); ballsIn++; ball = null; SFX.hole(); justN = n; justT = performance.now();
   let t = 'Bille dans le ' + n + '.';
-  if (n === patron && !patronHit) { patronHit = true; t += ' Le trou du patron : le gain de la partie est doublé !'; setTimeout(SFX.feature, 300); }
+  if (n === patron) { t += patronOn ? ' Le trou du patron : le gain de la partie est doublé !' : ' Le trou du patron, pas encore allumé : deux tours de capsules et le gain sera doublé.'; if (patronOn) setTimeout(SFX.feature, 300); }
+  if (n === addition) t += ' Le trou de l\'addition : le gain de la partie est divisé par deux.';
   if ([0, 1].some(ci => cardResult(ci, filled).zinc && !cardResult(ci, new Set([...filled].filter(x => x !== n))).zinc)) t += ' Le tour du zinc : les quatre coins sont allumés !';
   const gain = totalPay(filled);
   if (gain) t += ' Gain actuel : ' + gain + ' crédits.';
@@ -614,7 +629,7 @@ function endGame() {
     // le gros lot : 5 alignés sur une carte dont les cotes sont au plus haut
     const top = [0, 1].some(ci => cardResult(ci, filled).k === 5 && levels[ci] === ODDS.length - 1);
     const zinc = [0, 1].some(ci => cardResult(ci, filled).zinc);
-    say(`${top ? 'Tournée générale ! ' : zinc ? 'Le tour du zinc ! ' : 'Gagné ! '}${pay} crédits${patronHit ? ', doublés par le patron' : ''}. Insérez une pièce pour rejouer.`);
+    say(`${top ? 'Tournée générale ! ' : zinc ? 'Le tour du zinc ! ' : 'Gagné ! '}${pay} crédits${patronOn && filled.has(patron) ? ', doublés par le patron' : ''}${filled.has(addition) ? ', après l\'addition' : ''}. Insérez une pièce pour rejouer.`);
     if (top) { $('tournee').classList.add('on'); setTimeout(() => $('tournee').classList.remove('on'), 7000); }
     let i = 0; const tick = () => { credits++; SFX.knock(0); render(); if (++i < pay) setTimeout(tick, pay > 60 ? 25 : 70); else saveCredits(); }; tick();
   } else { say('Marche à l\'ombre ! Pas de ligne gagnante cette fois. Insérez une pièce pour rejouer.'); saveCredits(); }
@@ -624,21 +639,16 @@ function endGame() {
 // ---------- Capsules en trois tours ----------
 // Un tour = les trois capsules touchées au moins une fois ; les touches
 // suivantes ne comptent pour le tour d'après qu'une fois les trois touchées.
-// Au troisième tour, les cotes des cartes allumées montent d'un cran ; si
-// aucune ne peut plus monter, le patron offre une bille.
+// Chaque tour allume un bonus : 1er le tour du zinc, 2e le trou du patron,
+// 3e une bille offerte.
 function capsule(i) {
   if (capRound >= 3 || state === 'idle') return;
   capSeen.add(i);
   if (capSeen.size < 3) return;
-  capRound++; capSeen = new Set();
-  if (capRound < 3) { say(`Tour de capsules ${capRound} sur 3 bouclé.`); return; }
-  // seules les cartes allumées montent ; si aucune ne peut, le patron offre une bille
-  const top = ODDS.length - 1, up = [0, 1].filter(ci => (ci === 0 || card2) && levels[ci] < top); up.forEach(ci => levels[ci]++);
-  setTimeout(SFX.feature, 150);
-  if (!up.length) gifts++;
-  say(up.length === 2 ? "Trois tours de capsules : les cotes des deux cartes montent d'un cran !"
-    : up.length ? `Trois tours de capsules : les cotes de la carte ${up[0] + 1} montent d'un cran !`
-    : 'Trois tours de capsules ! Les cotes sont au plus haut : le patron offre une bille.');
+  capRound++; capSeen = new Set(); setTimeout(SFX.feature, 150);
+  if (capRound === 1) { zincOn = true; say('Premier tour de capsules : le tour du zinc est allumé, les quatre coins comptent !'); }
+  else if (capRound === 2) { patronOn = true; say(filled.has(patron) ? 'Deuxième tour de capsules : le trou du patron s\'allume, et la bille y est déjà. Gain doublé !' : 'Deuxième tour de capsules : le trou du patron est allumé, une bille dedans double le gain !'); }
+  else { gifts++; say('Troisième tour de capsules : le patron offre une bille !'); }
   render();
 }
 
@@ -816,13 +826,16 @@ let glassG = null;
 function draw(t) {
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(bg, 0, 0); cx.setTransform(S, 0, 0, S, 0, 0);
   // billes déjà logées, cuvettes allumées
-  // trou du patron : collerette dorée
-  { const h = PF.holes[patron - 1];
+  // collerettes : dorée pour le trou du patron (pâle tant qu'il n'est pas
+  // allumé), noire cerclée de rouge pour le trou de l'addition
+  const collar = (n, fill, edge, lw = 1) => { const h = PF.holes[n - 1];
     cx.beginPath(); for (let a = 0; a < 20; a++) { const q = a / 20 * Math.PI * 2, r = a % 2 ? 13 : 16.5; cx[a ? 'lineTo' : 'moveTo'](h.x + Math.cos(q) * r, h.y + Math.sin(q) * r); } cx.closePath();
-    cx.fillStyle = '#f7c51e'; cx.fill(); cx.strokeStyle = '#9a7208'; cx.lineWidth = 1; cx.stroke();
-    cx.fillStyle = '#16100f'; cx.beginPath(); cx.arc(h.x, h.y, 11.5, 0, 7); cx.fill();
+    cx.fillStyle = fill; cx.fill(); cx.strokeStyle = edge; cx.lineWidth = lw; cx.stroke();
+    cx.fillStyle = lw > 1 ? edge : '#16100f'; cx.beginPath(); cx.arc(h.x, h.y, 11.5, 0, 7); cx.fill();
     const hg = cx.createRadialGradient(h.x, h.y + 3, 1, h.x, h.y, 10); hg.addColorStop(0, '#3a2a26'); hg.addColorStop(1, '#050303');
-    cx.fillStyle = hg; cx.beginPath(); cx.arc(h.x, h.y, 9.5, 0, 7); cx.fill(); }
+    cx.fillStyle = hg; cx.beginPath(); cx.arc(h.x, h.y, 9.5, 0, 7); cx.fill(); };
+  collar(patron, patronOn ? '#f7c51e' : '#cdb98a', patronOn ? '#9a7208' : '#9a8a66');
+  collar(addition, '#141010', '#ff2a3d', 2);
   // capsules : trois lampes sous chacune, une par tour
   PF.bumpers.forEach((b, i) => { for (let j = 0; j < 3; j++) {
     const on = capRound > j || (capRound === j && capSeen.has(i)), a = Math.PI / 2 + (j - 1) * .42, x = b.x + Math.cos(a) * 22, y = b.y + Math.sin(a) * 22;
@@ -925,11 +938,11 @@ function start(d) {
   if (d && d.cards) {
     cards = d.cards; filled = new Set(d.filled); coins = d.coins; levels = d.levels || [d.level || 0, d.level || 0]; lines = d.lines; ext = d.ext; card2 = d.card2;
     ballsIn = d.ballsIn; extras = d.extras; gifts = d.gifts || 0; capRound = d.capRound || 0; capSeen = new Set(d.capSeen || []);
-    patron = d.patron || patron; patronHit = !!d.patronHit; happy = !!d.happy; nudges = 0; tilted = d.tilted; state = d.state === 'offer' ? 'offer' : d.state === 'ready' ? 'ready' : 'idle';
+    patron = d.patron || patron; addition = d.addition || addition; zincOn = !!d.zincOn; patronOn = !!d.patronOn; happy = !!d.happy; nudges = 0; tilted = d.tilted; state = d.state === 'offer' ? 'offer' : d.state === 'ready' ? 'ready' : 'idle';
   }
   render(); requestAnimationFrame(loop);
 }
-window.claude?.hot?.snapshot?.(() => ({ cards, filled: [...filled], coins, levels, lines, ext, card2, ballsIn, extras, gifts, capRound, capSeen: [...capSeen], patron, patronHit, happy, tilted, state }));
+window.claude?.hot?.snapshot?.(() => ({ cards, filled: [...filled], coins, levels, lines, ext, card2, ballsIn, extras, gifts, capRound, capSeen: [...capSeen], patron, addition, zincOn, patronOn, happy, tilted, state }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>
